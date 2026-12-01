@@ -2,17 +2,19 @@
 # Ignore * all files in directories
 # Ignore **/ alll subdirectories 
 
-# VsCode files
-.vscode/
+# Agent files
+/.agents/
+/.agent/
+/.claude/
 
-# Eclipse files
-/.settings/
+# IDEs files
 /.vscode/
-/.project
-/.buildpath
+/.antigravity/
 
-# Iginorando arquivos do Adianti
 /tmp/*
-!/tmp/.htaccess
-/phpunit-code-coverage/
-!/phpunit-code-coverage/phpunit-code-coverage.zip
+!/tmp/.gitkeep
+
+#Arquivos compactados
+*.zip
+*.tar.gz
+*.tar
