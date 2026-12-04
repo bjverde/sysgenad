@@ -270,4 +270,179 @@ class TGeneratorHelperTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         TGeneratorHelper::validateListColumnsProperties('x');
     }
+
+    private function removeDirRecursive($dir)
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+        $it = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($it as $file) {
+            if ($file->isDir()) {
+                @rmdir($file->getRealPath());
+            } else {
+                @unlink($file->getRealPath());
+            }
+        }
+        @rmdir($dir);
+    }
+
+    public function testValidatePDOAndDBMS()
+    {
+        $html = new class {
+            public $messages = [];
+            public function add($msg) { $this->messages[] = $msg; }
+        };
+        $this->assertFalse(TGeneratorHelper::validatePDOAndDBMS('driver_inexistente_xyz', $html));
+        if (extension_loaded('pdo_sqlite')) {
+            $this->assertTrue(TGeneratorHelper::validatePDOAndDBMS(TFormDinPdoConnection::DBMS_SQLITE, $html));
+        }
+    }
+
+    public function testGetConfigGridMySqlAndPostgresql()
+    {
+        $_SESSION[APPLICATION_NAME]['DBMS'] = ['VERSION' => TableInfo::DBMS_VERSION_MYSQL_8_LT];
+        $this->assertSame(FormDinHelper::GRID_SQL_PAGINATION, TGeneratorHelper::getConfigGridMySql(TFormDinPdoConnection::DBMS_MYSQL));
+
+        $_SESSION[APPLICATION_NAME]['DBMS'] = ['VERSION' => TableInfo::DBMS_VERSION_POSTGRES_95_LT];
+        $this->assertSame(FormDinHelper::GRID_SCREEN_PAGINATION, TGeneratorHelper::getConfigGridPostgresql(TFormDinPdoConnection::DBMS_POSTGRES));
+
+        $_SESSION[APPLICATION_NAME]['DBMS'] = ['VERSION' => TableInfo::DBMS_VERSION_POSTGRES_96_GTE];
+        $this->assertSame(FormDinHelper::GRID_SQL_PAGINATION, TGeneratorHelper::getConfigGridPostgresql(TFormDinPdoConnection::DBMS_POSTGRES));
+    }
+
+    public function testLoadTablesFromDatabaseCachedAndLoadTablesSelected()
+    {
+        $_SESSION[APPLICATION_NAME][TableInfo::LIST_TABLES_DB] = [
+            'TABLE_SCHEMA' => ['public', 'public'],
+            'TABLE_NAME'   => ['cliente', 'vw_clientes'],
+            'TABLE_TYPE'   => [TableInfo::TB_TYPE_TABLE, TableInfo::TB_TYPE_VIEW],
+            'idSelected'   => ['publiccliente3TABLE', 'publicvw_clientes2VIEW'],
+        ];
+        $all = TGeneratorHelper::loadTablesFromDatabase();
+        $this->assertCount(2, $all['TABLE_NAME']);
+
+        TSysgenSession::setValue('idTableSelected', ['publiccliente3TABLE']);
+        $selected = TGeneratorHelper::loadTablesSelected();
+        $this->assertSame(['cliente'], $selected['TABLE_NAME']);
+
+        unset($_SESSION[APPLICATION_NAME][TableInfo::LIST_TABLES_DB]);
+        TSysgenSession::setValue('idTableSelected', null);
+    }
+
+    public function testGetFKTypeScreenReferenced()
+    {
+        TSysgenSession::setValue(TableInfo::FK_FIELDS_TABLE_SELECTED, [
+            TableInfo::ID_COLUMN_FK_SRSELECTED   => ['publicprodutocategoria_id'],
+            TableInfo::FK_TYPE_SCREEN_REFERENCED => [TCreateForm::FORM_FKTYPE_AUTOCOMPLETE],
+        ]);
+        $listFields = [
+            TableInfo::COLUMN_NAME => ['id', 'categoria_id'],
+            TableInfo::KEY_TYPE    => [TableInfo::KEY_TYPE_PK, TableInfo::KEY_TYPE_FK],
+        ];
+
+        $this->assertNull(TGeneratorHelper::getFKTypeScreenReferencedSelected('produto', 'public', $listFields, 0));
+        $this->assertSame(
+            TCreateForm::FORM_FKTYPE_AUTOCOMPLETE,
+            TGeneratorHelper::getFKTypeScreenReferencedSelected('produto', 'public', $listFields, 1)
+        );
+        TSysgenSession::setValue(TableInfo::FK_FIELDS_TABLE_SELECTED, null);
+    }
+
+    public function testGetUrlNewSystem()
+    {
+        $prevHost = $_SERVER['HTTP_HOST'] ?? null;
+        $prevUri  = $_SERVER['REQUEST_URI'] ?? null;
+        $prevName = $_SERVER['SERVER_NAME'] ?? null;
+        $prevPort = $_SERVER['SERVER_PORT'] ?? null;
+        $_SERVER['HTTP_HOST']   = 'localhost';
+        $_SERVER['SERVER_NAME'] = 'localhost';
+        $_SERVER['SERVER_PORT'] = '80';
+        $_SERVER['REQUEST_URI'] = '/sysgenad/system/engine.php?class=Gen04';
+
+        $url = TGeneratorHelper::getUrlNewSystem();
+        $this->assertStringEndsWith('test', $url);
+
+        if ($prevHost === null) { unset($_SERVER['HTTP_HOST']); } else { $_SERVER['HTTP_HOST'] = $prevHost; }
+        if ($prevUri === null)  { unset($_SERVER['REQUEST_URI']); } else { $_SERVER['REQUEST_URI'] = $prevUri; }
+        if ($prevName === null) { unset($_SERVER['SERVER_NAME']); } else { $_SERVER['SERVER_NAME'] = $prevName; }
+        if ($prevPort === null) { unset($_SERVER['SERVER_PORT']); } else { $_SERVER['SERVER_PORT'] = $prevPort; }
+    }
+
+    public function testAllCreateFileMethodsGenerateExpectedFiles()
+    {
+        $tmpAcronym = 'system/tmp/phpunit_helper_'.uniqid();
+        TSysgenSession::setValue(TGeneratorHelper::GEN_SYSTEM_ACRONYM, $tmpAcronym);
+        TSysgenSession::setValue('GEN_SYSTEM_VERSION', '1.0.0');
+        TSysgenSession::setValue('GEN_SYSTEM_NAME', 'Teste Helper');
+        TSysgenSession::setValue(TableInfo::TP_SYSTEM, TGeneratorHelper::TP_SYSTEM_FORM_REST);
+        TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_DAO_VO);
+        TSysgenSession::setValue(TableInfo::TP_SYSTEM_THEME, TGeneratorHelper::THEME_ADMIBS5_V8);
+        TSysgenSession::setValue(TableInfo::TP_GRID_FROM_LIST, TableInfo::TP_GRID_FROM_LIST_AD);
+        TSysgenSession::setValue('DT_VIEW', Message::MASK_DT_BR);
+        TSysgenSession::setValue('DT_DB', Message::MASK_DT_ISO);
+        TSysgenSession::setValue('DBMS', ['TYPE' => TFormDinPdoConnection::DBMS_MYSQL, 'HOST' => '127.0.0.1', 'DATABASE' => 'db']);
+
+        $basePath = TGeneratorHelper::getPathNewSystem();
+        try {
+            TGeneratorHelper::mkDir($basePath.DS.'app'.DS.'config');
+            TGeneratorHelper::mkDir($basePath.DS.'app'.DS.'model'.DS.'maindatabase');
+            TGeneratorHelper::mkDir($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'dao');
+            TGeneratorHelper::mkDir($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'controllers');
+            TGeneratorHelper::mkDir($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views');
+
+            $listTables = [
+                'TABLE_NAME' => ['produto', 'vw_resumo'],
+                'TABLE_TYPE' => [TableInfo::TB_TYPE_TABLE, TableInfo::TB_TYPE_VIEW],
+            ];
+            $cols = [
+                'COLUMN_NAME'  => ['id', 'nome', 'preco'],
+                'DATA_TYPE'    => ['int', 'varchar', 'decimal'],
+                'FORMDIN_TYPE' => [
+                    TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                    TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+                    TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                ],
+                'CHAR_MAX' => [null, 100, null],
+                'REQUIRED' => ['true', 'true', 'false'],
+            ];
+
+            TGeneratorHelper::createFileConstants();
+            TGeneratorHelper::createFileConfigDataBase();
+            TGeneratorHelper::createApiIndexAndRouter($listTables);
+            TGeneratorHelper::createFileMenu($listTables);
+            TGeneratorHelper::createFilePermissionsSql($listTables);
+            TGeneratorHelper::createFilePermissionsMigration($listTables);
+            TGeneratorHelper::createFilesFormControllerModelFromTable('produto', $cols, null, TableInfo::TB_TYPE_TABLE);
+            TGeneratorHelper::createFilesForms('vw_resumo', $cols, null, TableInfo::TB_TYPE_VIEW);
+            TGeneratorHelper::createFileMasterDetail('produto', $cols, 'produto_item', 'produto_id', [
+                'COLUMN_NAME' => ['id', 'produto_id', 'qtd'],
+                'DATA_TYPE'   => ['int', 'int', 'int'],
+            ]);
+            TGeneratorHelper::createFileInitialMigration(['produto' => $cols]);
+
+            $this->assertFileExists($basePath.DS.'app'.DS.'config'.DS.'application.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'config'.DS.'maindatabase.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'service'.DS.'rest-routes.htaccess');
+            $this->assertFileExists($basePath.DS.'app'.DS.'service'.DS.'ProdutoRestService.php');
+            $this->assertFileExists($basePath.DS.'menu.xml');
+            $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'permissions_sysgen.sql');
+            $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'migrations'.DS.'V001CreateSysGenPermissions.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'migrations'.DS.'V002CreateInitialSchema.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'model'.DS.'maindatabase'.DS.'Produto.class.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'dao'.DS.'ProdutoDAO.class.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'dao'.DS.'ProdutoVO.class.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'controllers'.DS.'ProdutoController.class.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'ProdutoForm.class.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'ProdutoFormList.class.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'ProdutoMasterDetailForm.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'reports'.DS.'VwResumoReport.php');
+        } finally {
+            $this->removeDirRecursive($basePath);
+            TSysgenSession::setValue(TGeneratorHelper::GEN_SYSTEM_ACRONYM, 'test');
+        }
+    }
 }
