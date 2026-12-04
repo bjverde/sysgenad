@@ -58,6 +58,12 @@ class Gen00 extends TPage
                     TableInfo::TP_PERSISTENCE_DAO_VO  => 'FormDin5 + DAO/VO (Legado)'
                 );
                 $frm->addRadioField(TableInfo::TP_PERSISTENCE, 'Arquitetura de Persistência:', true, $listTpPersistence, false, true, TableInfo::TP_PERSISTENCE_TRECORD, 2, null, null, null, false);
+
+                $listTpFormStyle = array(
+                    TableInfo::TP_FORM_STYLE_FORMDIN => 'FormDin (TFormDinLabelField)',
+                    TableInfo::TP_FORM_STYLE_ADIANTI => 'Adianti Nativo (TLabel)'
+                );
+                $frm->addRadioField(TableInfo::TP_FORM_STYLE, 'Estilo dos Campos do Formulário:', true, $listTpFormStyle, false, true, TableInfo::TP_FORM_STYLE_FORMDIN, 2, null, null, null, false);
             //$frm->closeGroup();
 
             $frm->addGroupField('gpx3', Message::GEN00_GPX3_TITLE);
@@ -143,6 +149,7 @@ class Gen00 extends TPage
             TSession::setValue(TableInfo::TP_SYSTEM_THEME,RequestHelper::get(TableInfo::TP_SYSTEM_THEME));
             TSession::setValue(TableInfo::TP_GRID_FROM_LIST,RequestHelper::get(TableInfo::TP_GRID_FROM_LIST));
             TSession::setValue(TableInfo::TP_PERSISTENCE,RequestHelper::get(TableInfo::TP_PERSISTENCE));
+            TSession::setValue(TableInfo::TP_FORM_STYLE,RequestHelper::get(TableInfo::TP_FORM_STYLE));
             TSession::setValue('EASYLABEL',RequestHelper::get('EASYLABEL'));
             AdiantiCoreApplication::loadPage('Gen01');
         } catch (Exception $e) {

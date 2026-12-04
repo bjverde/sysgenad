@@ -17,16 +17,21 @@ class TCreateFormListTest extends TestCase
         parent::setUp();
         TSysgenSession::setValue(TGeneratorHelper::GEN_SYSTEM_ACRONYM, 'test');
         TSysgenSession::setValue('EASYLABEL', 'N');
+        TSysgenSession::setValue(TableInfo::TP_FORM_STYLE, TableInfo::TP_FORM_STYLE_FORMDIN);
         $listColumnsProperties = [
-            'COLUMN_NAME'  => ['id_item', 'nm_item', 'dt_criacao'],
-            'DATA_TYPE'    => ['int', 'varchar', 'date'],
+            'COLUMN_NAME'  => ['id_item', 'categoria_id', 'nm_item', 'vl_preco', 'dt_criacao'],
+            'DATA_TYPE'    => ['int', 'int', 'varchar', 'decimal', 'date'],
             'FORMDIN_TYPE' => [
                 TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
                 TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
                 TCreateFormGeneric::FORMDIN_TYPE_DATE,
             ],
-            'CHAR_MAX'     => [null, 50, null],
-            'REQUIRED'     => ['true', 'true', 'false'],
+            'CHAR_MAX'              => [null, null, 50, null, null],
+            'REQUIRED'              => ['true', 'true', 'true', 'false', 'false'],
+            TableInfo::KEY_TYPE     => [TableInfo::KEY_TYPE_PK, TableInfo::KEY_TYPE_FK, null, null, null],
+            'REFERENCED_TABLE_NAME' => [null, 'categoria', null, null, null],
         ];
         $this->create = new TCreateFormList('views', 'Item', $listColumnsProperties);
         $this->create->setTableType(TableInfo::TB_TYPE_TABLE);
@@ -52,16 +57,35 @@ class TCreateFormListTest extends TestCase
         $this->assertSame('=', $this->create->getSqlOperatorsByType(TCreateFormGeneric::FORMDIN_TYPE_DATETIME));
     }
 
-    public function testShowGeneratesFormListClass()
+    public function testShowGeneratesModernAdianti8DataGrid()
     {
         $output = $this->create->show(false);
 
         $this->assertStringContainsString('class ItemFormList extends TPage', $output);
-        $this->assertStringContainsString("\$this->setActiveRecord('Item');", $output);
-        $this->assertStringContainsString("['ItemForm','onReload']", $output);
-        $this->assertStringContainsString('use Adianti\Base\AdiantiStandardFormTrait;', $output);
         $this->assertStringContainsString('use Adianti\Base\AdiantiStandardListTrait;', $output);
-        $this->assertStringContainsString('$grid = new TFormDinGrid($this,\'gd\',\'Data Grid\');', $output);
-        $this->assertStringContainsString('$grid->addColumnFormatDate(\'DT_CRIACAO\'', $output);
+        $this->assertStringContainsString('use Adianti\Base\AdiantiStandardListExportTrait;', $output);
+        $this->assertStringContainsString("\$this->setActiveRecord('Item');", $output);
+        $this->assertStringContainsString("\$this->addFilterField('dt_criacao', '>=', 'dt_criacao_ini');", $output);
+        $this->assertStringContainsString("\$this->addFilterField('dt_criacao', '<=', 'dt_criacao_fim');", $output);
+        $this->assertStringContainsString("new TDBCombo('categoria_id', 'maindatabase', 'Categoria', 'id', 'nome')", $output);
+        $this->assertStringContainsString("new BootstrapDatagridWrapper(new TDataGrid);", $output);
+        $this->assertStringContainsString("new TDataGridColumn('categoria->nome'", $output);
+        $this->assertStringContainsString('TFormDinGridTransformer::gridDate($value, $object, $row);', $output);
+        $this->assertStringContainsString("\$this->pageNavigation->enableCounters();", $output);
+        $this->assertStringContainsString("'exportAsCSV'", $output);
+        $this->assertStringContainsString("'exportAsPDF'", $output);
+        $this->assertStringContainsString("new TDataGridAction(['ItemForm', 'onEdit']", $output);
+        $this->assertStringContainsString("new TAction(['ItemForm', 'onReload'])", $output);
+        $this->assertStringNotContainsString('?>', $output);
+    }
+
+    public function testShowForViewIsStrictlyReadOnly()
+    {
+        $this->create->setTableType(TableInfo::TB_TYPE_VIEW);
+        $output = $this->create->show(false);
+
+        $this->assertStringNotContainsString("new TDataGridAction(['ItemForm', 'onEdit']", $output);
+        $this->assertStringNotContainsString("'onDelete'", $output);
+        $this->assertStringNotContainsString("_t('Register')", $output);
     }
 }

@@ -29,6 +29,7 @@ class TCreateFormGeneric extends TCreateFileContent
     private $databaseManagementSystem  = null;
     private $dtView;
     private $dtDb;
+    private $formStyle = null;
     
     const FORMDIN_TYPE_DATE = 'DATE';
     const FORMDIN_TYPE_DATETIME = 'DATETIME';
@@ -221,6 +222,242 @@ class TCreateFormGeneric extends TCreateFileContent
     {
         $dtView = empty($this->dtDb)?Message::MASK_DT_ISO:$this->dtDb;
         return $dtView;
+    }
+    //--------------------------------------------------------------------------------------
+    public function setFormStyle($formStyle)
+    {
+        $this->formStyle = $formStyle;
+    }
+    public function getFormStyle()
+    {
+        if (!empty($this->formStyle)) {
+            return $this->formStyle;
+        }
+        $sessionStyle = TSysgenSession::getValue(TableInfo::TP_FORM_STYLE);
+        return !empty($sessionStyle) ? $sessionStyle : TableInfo::TP_FORM_STYLE_FORMDIN;
+    }
+    public function isAdiantiFormStyle()
+    {
+        return $this->getFormStyle() === TableInfo::TP_FORM_STYLE_ADIANTI;
+    }
+    //--------------------------------------------------------------------------------------
+    public static function isAutoAuditColumn($columnName)
+    {
+        $auditCols = [
+            'created_at', 'updated_at', 'deleted_at',
+            'created_by', 'updated_by', 'deleted_by',
+            'created_by_user_id', 'updated_by_user_id', 'deleted_by_user_id',
+            'system_unit_id', 'created_by_unit_id',
+        ];
+        return in_array(strtolower((string) $columnName), $auditCols, true);
+    }
+    //--------------------------------------------------------------------------------------
+    protected function isBooleanColumn($key)
+    {
+        $dataType = strtolower((string) $this->getColumnsPropertieDataType($key));
+        return in_array($dataType, ['bool', 'boolean', 'bit', 'tinyint(1)'], true);
+    }
+    //--------------------------------------------------------------------------------------
+    protected function isDecimalColumn($key)
+    {
+        $dataType = strtolower((string) $this->getColumnsPropertieDataType($key));
+        return in_array($dataType, ['decimal', 'numeric', 'float', 'double', 'real', 'money', 'smallmoney'], true);
+    }
+    //--------------------------------------------------------------------------------------
+    protected function isRequiredColumn($key)
+    {
+        return strtolower((string) $this->getColumnsPropertieRequired($key)) === 'true';
+    }
+    //--------------------------------------------------------------------------------------
+    protected function getRelationNameFromFk($colName, $refTable)
+    {
+        $lowerCol = strtolower((string) $colName);
+        if (preg_match('/_id$/', $lowerCol)) {
+            return preg_replace('/_id$/', '', $lowerCol);
+        }
+        return strtolower((string) $refTable);
+    }
+    //--------------------------------------------------------------------------------------
+    protected function buildLabelExpression($label, $required = false)
+    {
+        $safeLabel = addslashes($label);
+        if ($this->isAdiantiFormStyle()) {
+            return "new TLabel('".$safeLabel."', null, '14px', null, '100%')";
+        }
+        $reqStr = $required ? 'true' : 'false';
+        return "TFormDinLabelField::getObjTLabel('".$safeLabel."', ".$reqStr.")";
+    }
+    //--------------------------------------------------------------------------------------
+    protected function buildFieldSpec($key, $columnName, $isSearchForm = false)
+    {
+        $varName     = '$'.strtolower($columnName);
+        $formDinType = $this->getColumnsPropertieFormDinType($key);
+        $charMax     = $this->getColumnsPropertieCharMax($key);
+        $required    = !$isSearchForm && $this->isRequiredColumn($key);
+        $label       = EasyLabel::convertLabel($columnName, $formDinType);
+        $keyType     = $this->getColumnsPropertieKeyType($key);
+        $refTable    = $this->getColumnsPropertieReferencedTable($key);
+
+        $configs = [];
+        $size = "'100%'";
+
+        if ($keyType === TableInfo::KEY_TYPE_FK && !empty($refTable)) {
+            $refClass = $this->getTableRefCC($refTable);
+            $fkScreen = $this->getFkTypeScreenReferenced($key);
+            if ($fkScreen === self::FORM_FKTYPE_AUTOCOMPLETE) {
+                $instantiation = $varName." = new TDBUniqueSearch('".$columnName."', 'maindatabase', '".$refClass."', 'id', 'nome');";
+                $configs[] = $varName.'->setMinLength(2);';
+            } else {
+                $instantiation = $varName." = new TDBCombo('".$columnName."', 'maindatabase', '".$refClass."', 'id', 'nome');";
+                $configs[] = $varName.'->enableSearch();';
+            }
+        } elseif ($this->isBooleanColumn($key)) {
+            $instantiation = $varName." = new TRadioGroup('".$columnName."');";
+            $configs[] = $varName."->addItems(['1' => 'Sim', '0' => 'Não']);";
+            $configs[] = $varName."->setLayout('horizontal');";
+            $configs[] = $varName.'->setUseSwitch(true);';
+        } elseif ($formDinType === self::FORMDIN_TYPE_DATE) {
+            $instantiation = $varName." = new TDate('".$columnName."');";
+            $configs[] = $varName."->setMask('".$this->getDtView()."');";
+            $configs[] = $varName."->setDatabaseMask('".$this->getDtDb()."');";
+        } elseif ($formDinType === self::FORMDIN_TYPE_DATETIME) {
+            $instantiation = $varName." = new TDateTime('".$columnName."');";
+            $configs[] = $varName."->setMask('".$this->getDtView()." hh:ii');";
+            $configs[] = $varName."->setDatabaseMask('".$this->getDtDb()." hh:ii');";
+        } elseif ($this->isDecimalColumn($key)) {
+            $instantiation = $varName." = new TNumeric('".$columnName."', 2, ',', '.');";
+            $configs[] = $varName."->setNumericMask(2, ',', '.', true);";
+        } elseif ($formDinType === self::FORMDIN_TYPE_TEXT && $charMax >= self::CHAR_MAX_TEXT_FIELD) {
+            $instantiation = $varName." = new TText('".$columnName."');";
+            $size = "'100%', 80";
+        } else {
+            $instantiation = $varName." = new TEntry('".$columnName."');";
+            if (!empty($charMax) && is_numeric($charMax)) {
+                $configs[] = $varName.'->setMaxLength('.(int) $charMax.');';
+            }
+        }
+
+        $validations = [];
+        if ($required) {
+            $validations[] = $varName."->addValidation('".addslashes($label)."', new TRequiredValidator());";
+        }
+
+        return [
+            'var'           => $varName,
+            'name'          => $columnName,
+            'label'         => $label,
+            'required'      => $required,
+            'instantiation' => $instantiation,
+            'validations'   => $validations,
+            'configs'       => $configs,
+            'size'          => $varName.'->setSize('.$size.');',
+        ];
+    }
+    //--------------------------------------------------------------------------------------
+    public function addBootstrapFormFields($qtdTab, $omitAudit = true, $isSearchForm = false)
+    {
+        $specs = [];
+
+        if (!$isSearchForm && $this->getTableType() !== TableInfo::TB_TYPE_PROCEDURE) {
+            $pkCol = $this->listColumnsProperties['COLUMN_NAME'][0] ?? $this->getPrimaryKeyTable();
+            $specs[] = [
+                'var'           => '$'.strtolower($pkCol),
+                'name'          => $pkCol,
+                'label'         => 'ID',
+                'required'      => false,
+                'isHidden'      => true,
+                'instantiation' => '$'.strtolower($pkCol)." = new THidden('".$pkCol."');",
+                'validations'   => [],
+                'configs'       => [],
+                'size'          => null,
+            ];
+        }
+
+        if ($this->validateListColumnsName()) {
+            foreach ($this->listColumnsName as $key => $colName) {
+                if ($omitAudit && self::isAutoAuditColumn($colName)) {
+                    continue;
+                }
+                $colIdx = $key + 1;
+                $formDinType = $this->getColumnsPropertieFormDinType($colIdx);
+
+                if ($isSearchForm && in_array($formDinType, [self::FORMDIN_TYPE_DATE, self::FORMDIN_TYPE_DATETIME], true)) {
+                    $labelBase = EasyLabel::convertLabel($colName, $formDinType);
+                    foreach (['ini' => 'De', 'fim' => 'Até'] as $suffix => $suffixLabel) {
+                        $rangeCol = $colName.'_'.$suffix;
+                        $varName  = '$'.strtolower($rangeCol);
+                        $cls      = ($formDinType === self::FORMDIN_TYPE_DATETIME) ? 'TDateTime' : 'TDate';
+                        $maskView = ($formDinType === self::FORMDIN_TYPE_DATETIME) ? $this->getDtView().' hh:ii' : $this->getDtView();
+                        $maskDb   = ($formDinType === self::FORMDIN_TYPE_DATETIME) ? $this->getDtDb().' hh:ii' : $this->getDtDb();
+                        $specs[] = [
+                            'var'           => $varName,
+                            'name'          => $rangeCol,
+                            'label'         => $labelBase.' ('.$suffixLabel.')',
+                            'required'      => false,
+                            'isHidden'      => false,
+                            'instantiation' => $varName." = new ".$cls."('".$rangeCol."');",
+                            'validations'   => [],
+                            'configs'       => [
+                                $varName."->setMask('".$maskView."');",
+                                $varName."->setDatabaseMask('".$maskDb."');",
+                            ],
+                            'size'          => $varName."->setSize('100%');",
+                        ];
+                    }
+                    continue;
+                }
+
+                $spec = $this->buildFieldSpec($colIdx, $colName, $isSearchForm);
+                $spec['isHidden'] = false;
+                $specs[] = $spec;
+            }
+        }
+
+        if ($this->isAdiantiFormStyle()) {
+            foreach ($specs as $spec) {
+                $this->addLine($qtdTab.$spec['instantiation']);
+            }
+            $this->addBlankLine();
+            foreach ($specs as $spec) {
+                foreach ($spec['validations'] as $line) {
+                    $this->addLine($qtdTab.$line);
+                }
+            }
+            foreach ($specs as $spec) {
+                foreach ($spec['configs'] as $line) {
+                    $this->addLine($qtdTab.$line);
+                }
+            }
+            foreach ($specs as $spec) {
+                if (!empty($spec['size'])) {
+                    $this->addLine($qtdTab.$spec['size']);
+                }
+            }
+        } else {
+            foreach ($specs as $spec) {
+                $this->addLine($qtdTab.$spec['instantiation']);
+                foreach ($spec['validations'] as $line) {
+                    $this->addLine($qtdTab.$line);
+                }
+                foreach ($spec['configs'] as $line) {
+                    $this->addLine($qtdTab.$line);
+                }
+                if (!empty($spec['size'])) {
+                    $this->addLine($qtdTab.$spec['size']);
+                }
+                $this->addBlankLine();
+            }
+        }
+
+        foreach ($specs as $spec) {
+            if (!empty($spec['isHidden'])) {
+                $this->addLine($qtdTab.'$this->form->addFields(['.$spec['var'].']);');
+            } else {
+                $labelExpr = $this->buildLabelExpression($spec['label'], $spec['required']);
+                $this->addLine($qtdTab.'$row = $this->form->addFields(['.$labelExpr.', '.$spec['var'].']);');
+                $this->addLine($qtdTab."\$row->layout = ['col-sm-12'];");
+            }
+        }
     }    
     //--------------------------------------------------------------------------------------
     /***

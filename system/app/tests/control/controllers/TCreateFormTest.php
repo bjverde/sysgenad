@@ -163,119 +163,117 @@ class TCreateFormTest extends TestCase
 	*/
 
 	public function testAddMethod_onSave(){
-		$expectedSize = 29;
+		TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_TRECORD);
 		$qtdTab = null;
-		$expected = array();
-		$expected[2] = $qtdTab.'public function onSave($param)'.EOL;
-		$expected[3] = $qtdTab.'{'.EOL;
-	
-	    $this->create->addMethod_onSave($qtdTab);
-		$result = $this->create->getLinesArray();
-		$size = CountHelper::count($result);
-	    
-		$this->assertSame($expectedSize, $size);
-		$this->assertSame($expected[2], $result[2]);
-		$this->assertSame($expected[3], $result[3]);
-	}	
+
+		$this->create->addMethod_onSave($qtdTab);
+		$output = $this->create->getLinesString();
+
+		$this->assertStringContainsString('public function onSave($param = null)', $output);
+		$this->assertStringContainsString('TTransaction::open(self::$database);', $output);
+		$this->assertStringContainsString('$object->store();', $output);
+		$this->assertStringContainsString('TTransaction::rollback();', $output);
+	}
 
 	public function testAddMethod_onClear(){
-	    $expected = 10;
 		$qtdTab = ESP.ESP.ESP;
-	
-	    $this->create->addMethod_onClear($qtdTab);
-		$result = $this->create->getLinesArray();
-		$size = CountHelper::count($result);
-	    
-	    $this->assertSame($expected, $size);
-	}	
+
+		$this->create->addMethod_onClear($qtdTab);
+		$output = $this->create->getLinesString();
+
+		$this->assertStringContainsString('public function onClear($param = null)', $output);
+		$this->assertStringContainsString('$this->form->clear(true);', $output);
+	}
 
 	public function testAddButtons_VIEW(){
 		$qtdTab = ESP.ESP.ESP;
-	    $expected = array();
-	    $expected[] = $qtdTab.'//O Adianti permite a Internacionalização - A função _t(\'string\') serve'.EOL;
-	    $expected[] = $qtdTab.'//para traduzir termos no sistema. Veja ApplicationTranslator escrevendo'.EOL;
-		$expected[] = $qtdTab.'//primeiro em ingles e depois traduzindo'.EOL;
-		$expected[] = $qtdTab.'$frm->setActionLink( _t(\'Clear\'), \'onClear\', null, \'fa:eraser\', \'red\');'.EOL;
-	
+
 		$this->create->setTableType(TableInfo::TB_TYPE_VIEW);
-	    $this->create->addButtons($qtdTab);
-	    $result = $this->create->getLinesArray();
-	    
-	    $this->assertSame($expected[0], $result[0]);
-	    $this->assertSame($expected[1], $result[1]);
-		$this->assertSame($expected[2], $result[2]);
-		$this->assertSame($expected[3], $result[3]);
+		$this->create->addButtons($qtdTab);
+		$output = $this->create->getLinesString();
+
+		$this->assertStringNotContainsString("_t('Save')", $output);
+		$this->assertStringContainsString("_t('Clear')", $output);
+		$this->assertStringContainsString("'TestFormList', 'onReload'", $output);
 	}
 
 	public function testAddButtons_TABLE(){
 		$qtdTab = ESP.ESP.ESP;
-	    $expected = array();
-	    $expected[] = $qtdTab.'//O Adianti permite a Internacionalização - A função _t(\'string\') serve'.EOL;
-	    $expected[] = $qtdTab.'//para traduzir termos no sistema. Veja ApplicationTranslator escrevendo'.EOL;
-		$expected[] = $qtdTab.'//primeiro em ingles e depois traduzindo'.EOL;
-		$expected[] = $qtdTab.'$frm->setAction( _t(\'Save\'), \'onSave\', null, \'fa:save\', \'green\' );'.EOL;
-		$expected[] = $qtdTab.'$frm->setActionLink( _t(\'Clear\'), \'onClear\', null, \'fa:eraser\', \'red\');'.EOL;
-	
+
 		$this->create->setTableType(TableInfo::TB_TYPE_TABLE);
-	    $this->create->addButtons($qtdTab);
-	    $result = $this->create->getLinesArray();
-	    
-	    $this->assertSame($expected[0], $result[0]);
-	    $this->assertSame($expected[1], $result[1]);
-		$this->assertSame($expected[2], $result[2]);
-		$this->assertSame($expected[3], $result[3]);
-		$this->assertSame($expected[4], $result[4]);
+		$this->create->addButtons($qtdTab);
+		$output = $this->create->getLinesString();
+
+		$this->assertStringContainsString("_t('Save')", $output);
+		$this->assertStringContainsString("_t('Clear')", $output);
+		$this->assertStringContainsString("'TestFormList', 'onReload'", $output);
 	}
 	
 	public function testShow_VIEW(){
-		$expectedQtd = 85;
-
-	    $expected = array();
-		$expected[12] = 'class TestForm extends TPage'.EOL;
-		$expected[15] = ESP.'private static $formId =\'form_TestForm\'; //Form ID'.EOL;
-		$expected[16] = ESP.'private static $primaryKey =\'IDTEST\';'.EOL;
-		$expected[17] = ESP.'protected $form; //Registration form Adianti'.EOL;
-		$expected[18] = ESP.'protected $frm;  //Registration component FormDin 5'.EOL;
-		$expected[19] = ESP.'protected $adianti_target_container;'.EOL;
-		$expected[20] = ESP.'protected $datagrid; //Listing'.EOL;
-	    
 		$this->create->setTableType(TableInfo::TB_TYPE_VIEW);
-		$resultArray = $this->create->show('array');
-		$size = CountHelper::count($resultArray);
-		
-		$this->assertEquals( $expectedQtd, $size );
-		$this->assertSame($expected[12], $resultArray[12]);
-		$this->assertSame($expected[15], $resultArray[15]);
-		$this->assertSame($expected[16], $resultArray[16]);
-		$this->assertSame($expected[17], $resultArray[17]);
-		$this->assertSame($expected[18], $resultArray[18]);
-		$this->assertSame($expected[19], $resultArray[19]);
-		$this->assertSame($expected[20], $resultArray[20]);
-	}
-	
-	public function testShow_TABLE(){
-		$expectedQtd = 117;
+		$output = $this->create->show(false);
 
-	    $expected = array();
-		$expected[12] = 'class TestForm extends TPage'.EOL;
-		$expected[15] = ESP.'private static $formId =\'form_TestForm\'; //Form ID'.EOL;
-		$expected[16] = ESP.'private static $primaryKey =\'IDTEST\';'.EOL;
-		$expected[17] = ESP.'protected $form; //Registration form Adianti'.EOL;
-		$expected[18] = ESP.'protected $frm;  //Registration component FormDin 5'.EOL;
-		$expected[19] = ESP.'protected $adianti_target_container;'.EOL;
-		$expected[20] = ESP.'protected $datagrid; //Listing'.EOL;
-		
+		$this->assertStringContainsString('class TestForm extends TPage', $output);
+		$this->assertStringContainsString("private static \$formId     = 'form_TestForm';", $output);
+		$this->assertStringContainsString('new BootstrapFormBuilder(self::$formId);', $output);
+		$this->assertStringNotContainsString('public function onSave(', $output);
+		$this->assertStringNotContainsString('?>', $output);
+	}
+
+	public function testShow_TABLE(){
+		TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_TRECORD);
 		$this->create->setTableType(TableInfo::TB_TYPE_TABLE);
-		$resultArray = $this->create->show('array');
-		$size = CountHelper::count($resultArray);
-		
-		$this->assertEquals( $expectedQtd, $size );
-		$this->assertSame($expected[12], $resultArray[12]);		
-		$this->assertSame($expected[15], $resultArray[15]);
-		$this->assertSame($expected[16], $resultArray[16]);
-		$this->assertSame($expected[17], $resultArray[17]);
-		$this->assertSame($expected[18], $resultArray[18]);
-		$this->assertSame($expected[19], $resultArray[19]);
-		$this->assertSame($expected[20], $resultArray[20]);
+		$output = $this->create->show(false);
+
+		$this->assertStringContainsString('class TestForm extends TPage', $output);
+		$this->assertStringContainsString("private static \$activeRecord = 'Test';", $output);
+		$this->assertStringContainsString('TFormDinLabelField::getObjTLabel(', $output);
+		$this->assertStringContainsString('public function onSave($param = null)', $output);
+		$this->assertStringContainsString('$object = new Test;', $output);
+		$this->assertStringContainsString('public function onEdit($param)', $output);
+		$this->assertStringNotContainsString('?>', $output);
+	}
+
+	public function testShowModernFieldsOmitAuditAndSupportStyles(){
+		TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_TRECORD);
+		$listColumnsProperties = [
+			'COLUMN_NAME' => ['id', 'tipo_cliente_id', 'nm_cliente', 'vl_limite', 'fl_ativo', 'dt_nasc', 'created_at', 'updated_by', 'system_unit_id'],
+			'DATA_TYPE'   => ['int', 'int', 'varchar', 'decimal', 'boolean', 'date', 'datetime', 'int', 'int'],
+			'FORMDIN_TYPE' => [
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+				TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+				TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+				TCreateFormGeneric::FORMDIN_TYPE_DATE,
+				TCreateFormGeneric::FORMDIN_TYPE_DATETIME,
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+			],
+			'CHAR_MAX' => [null, null, 100, null, null, null, null, null, null],
+			'REQUIRED' => ['true', 'true', 'true', 'false', 'false', 'false', 'false', 'false', 'false'],
+			TableInfo::KEY_TYPE => [TableInfo::KEY_TYPE_PK, TableInfo::KEY_TYPE_FK, null, null, null, null, null, null, null],
+			'REFERENCED_TABLE_NAME' => [null, 'tipo_cliente', null, null, null, null, null, null, null],
+		];
+
+		$form = new TCreateForm('views', 'cliente', $listColumnsProperties);
+		$form->setTableType(TableInfo::TB_TYPE_TABLE);
+		$outputFormDin = $form->show(false);
+
+		$this->assertStringContainsString("new TDBCombo('tipo_cliente_id', 'maindatabase', 'TipoCliente', 'id', 'nome')", $outputFormDin);
+		$this->assertStringContainsString("new TNumeric('vl_limite', 2, ',', '.')", $outputFormDin);
+		$this->assertStringContainsString("->setUseSwitch(true);", $outputFormDin);
+		$this->assertStringContainsString("new TDate('dt_nasc')", $outputFormDin);
+		$this->assertStringContainsString("new TRequiredValidator()", $outputFormDin);
+		$this->assertStringContainsString("TFormDinLabelField::getObjTLabel(", $outputFormDin);
+		$this->assertStringNotContainsString("'created_at'", $outputFormDin);
+		$this->assertStringNotContainsString("'updated_by'", $outputFormDin);
+		$this->assertStringNotContainsString("'system_unit_id'", $outputFormDin);
+
+		// Estilo Adianti nativo (sob demanda)
+		$form->setFormStyle(TableInfo::TP_FORM_STYLE_ADIANTI);
+		$outputAdianti = $form->show(false);
+		$this->assertStringContainsString("new TLabel(", $outputAdianti);
+		$this->assertStringNotContainsString("TFormDinLabelField::getObjTLabel(", $outputAdianti);
 	}
 }

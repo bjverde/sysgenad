@@ -64,4 +64,18 @@ class TCreateFormGenericTest extends TestCase
         $this->assertStringContainsString('public function onClear()', $output);
         $this->assertStringContainsString('$this->clearFilters();', $output);
     }
+
+    public function testIsAutoAuditColumnAndFormStyleHelpers()
+    {
+        $this->assertTrue(TCreateFormGeneric::isAutoAuditColumn('created_at'));
+        $this->assertTrue(TCreateFormGeneric::isAutoAuditColumn('UPDATED_BY'));
+        $this->assertTrue(TCreateFormGeneric::isAutoAuditColumn('system_unit_id'));
+        $this->assertFalse(TCreateFormGeneric::isAutoAuditColumn('nm_teste'));
+
+        $this->assertSame(TableInfo::TP_FORM_STYLE_FORMDIN, $this->create->getFormStyle());
+        $this->assertFalse($this->create->isAdiantiFormStyle());
+
+        $this->create->setFormStyle(TableInfo::TP_FORM_STYLE_ADIANTI);
+        $this->assertTrue($this->create->isAdiantiFormStyle());
+    }
 }
