@@ -26,6 +26,7 @@ class ManualConnection
         $paramConnect['pass'] = $db['PASSWORD'];
         $paramConnect['type'] = $db['TYPE'];
         $paramConnect['prep'] = $db['PREP'];
+        $paramConnect['file'] = $db['DATABASE'];
         return $paramConnect;
     }
     
