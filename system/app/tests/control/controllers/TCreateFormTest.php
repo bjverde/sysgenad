@@ -276,4 +276,17 @@ class TCreateFormTest extends TestCase
 		$this->assertStringContainsString("new TLabel(", $outputAdianti);
 		$this->assertStringNotContainsString("TFormDinLabelField::getObjTLabel(", $outputAdianti);
 	}
+
+	public function testShowLegacyDaoVoModeAndProcedure(){
+		TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_DAO_VO);
+		$this->create->setTableType(TableInfo::TB_TYPE_TABLE);
+		$outputLegacy = $this->create->show(false);
+		$this->assertStringContainsString('$vo = new TestVO();', $outputLegacy);
+		$this->assertStringContainsString('$controller = new TestController();', $outputLegacy);
+
+		$this->create->setTableType(TableInfo::TB_TYPE_PROCEDURE);
+		$outputProc = $this->create->show(false);
+		$this->assertStringContainsString('public function onExecute($param)', $outputProc);
+		$this->assertStringContainsString("_t('Execute')", $outputProc);
+	}
 }

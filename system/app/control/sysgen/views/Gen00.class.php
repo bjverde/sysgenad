@@ -1,4 +1,7 @@
 <?php
+/**
+ * @codeCoverageIgnore
+ */
 class Gen00 extends TPage
 {
     protected $form; //Registration form Adianti');

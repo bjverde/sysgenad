@@ -88,4 +88,27 @@ class TCreateFormListTest extends TestCase
         $this->assertStringNotContainsString("'onDelete'", $output);
         $this->assertStringNotContainsString("_t('Register')", $output);
     }
+
+    public function testShowBooleanAndDateTimeColumnsAndProcedure()
+    {
+        $cols = [
+            'COLUMN_NAME'  => ['id', 'fl_ativo', 'dt_evento'],
+            'DATA_TYPE'    => ['int', 'boolean', 'datetime'],
+            'FORMDIN_TYPE' => [
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+                TCreateFormGeneric::FORMDIN_TYPE_DATETIME,
+            ],
+        ];
+        $list = new TCreateFormList('views', 'evento', $cols);
+        $list->setTableType(TableInfo::TB_TYPE_TABLE);
+        $output = $list->show(false);
+
+        $this->assertStringContainsString('TFormDinGridTransformer::gridDateTime($value, $object, $row);', $output);
+        $this->assertStringContainsString('badge bg-success', $output);
+
+        $list->setTableType(TableInfo::TB_TYPE_PROCEDURE);
+        $outputProc = $list->show(false);
+        $this->assertStringNotContainsString('BootstrapDatagridWrapper', $outputProc);
+    }
 }

@@ -61,6 +61,101 @@ class TGeneratorHelperTest extends TestCase
         TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_DAO_VO);
         $this->assertTrue(TGeneratorHelper::isLegacyDaoVoMode());
     }
+
+    public function testShowAbaDBMSAndShowMsg(){
+        $this->assertTrue(TGeneratorHelper::showAbaDBMS('mysql', 'mysql'));
+        $this->assertFalse(TGeneratorHelper::showAbaDBMS('mysql', 'pgsql'));
+
+        $this->assertStringContainsString('class="success"', TGeneratorHelper::showMsg(1, 'Ok'));
+        $this->assertStringContainsString('class="failure"', TGeneratorHelper::showMsg(0, 'Erro'));
+        $this->assertStringContainsString('class="alert"', TGeneratorHelper::showMsg(-1, 'Aviso'));
+        $this->assertSame('Texto<br>', TGeneratorHelper::showMsg(99, 'Texto'));
+    }
+
+    public function testValidateFolderName(){
+        TGeneratorHelper::validateFolderName('meu_sistema_01');
+        $this->assertTrue(true);
+
+        try {
+            TGeneratorHelper::validateFolderName('sistema inválido!');
+            $this->fail('Deveria lançar DomainException');
+        } catch (DomainException $e) {
+            $this->assertSame(Message::SYSTEM_ACRONYM_INVALID, $e->getMessage());
+        }
+
+        try {
+            TGeneratorHelper::validateFolderName(12345);
+            $this->fail('Deveria lançar DomainException para não-string');
+        } catch (DomainException $e) {
+            $this->assertSame(Message::SYSTEM_ACRONYM_INVALID, $e->getMessage());
+        }
+    }
+
+    public function testValidateListsAndGetters(){
+        TGeneratorHelper::validateListTableNames(['a']);
+        TGeneratorHelper::validateListColumnsProperties(['COLUMN_NAME' => ['id']]);
+
+        $this->assertIsArray(TGeneratorHelper::getListFKTypeScreenReferenced());
+        $this->assertIsArray(TGeneratorHelper::getListTypeSystem());
+        $this->assertIsArray(TGeneratorHelper::getListTheme());
+        $this->assertStringEndsWith('test', TGeneratorHelper::getPathNewSystem());
+
+        try {
+            TGeneratorHelper::validateListTableNames([]);
+            $this->fail('Esperava InvalidArgumentException');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame(Message::ERRO_LIST_TABLE_EMPTY, $e->getMessage());
+        }
+
+        try {
+            TGeneratorHelper::validateListColumnsProperties('invalido');
+            $this->fail('Esperava InvalidArgumentException');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame(Message::ERRO_LIST_COLUMNS_NOT_ARRAY, $e->getMessage());
+        }
+    }
+
+    public function testValidatePDOAndDBMSWithMockHtml(){
+        $html = new class {
+            public $messages = [];
+            public function add($msg) { $this->messages[] = $msg; }
+        };
+
+        $this->assertTrue(TGeneratorHelper::testar('PDO', $html));
+        $this->assertFalse(TGeneratorHelper::testar('extensao_inexistente_xyz', $html));
+        $this->assertTrue(TGeneratorHelper::validatePDO(TFormDinPdoConnection::DBMS_MYSQL, $html));
+        TGeneratorHelper::validateDBMS(TFormDinPdoConnection::DBMS_MYSQL, $html);
+        TGeneratorHelper::validateDBMS(TFormDinPdoConnection::DBMS_SQLITE, $html);
+        TGeneratorHelper::validateDBMS(TFormDinPdoConnection::DBMS_SQLSERVER, $html);
+        TGeneratorHelper::validateDBMS(TFormDinPdoConnection::DBMS_POSTGRES, $html);
+        TGeneratorHelper::validateDBMS(TFormDinPdoConnection::DBMS_ORACLE, $html);
+        TGeneratorHelper::validateDBMS(TFormDinPdoConnection::DBMS_FIREBIRD, $html);
+        TGeneratorHelper::validateDBMS(TFormDinPdoConnection::DBMS_ACCESS, $html);
+        $this->assertNotEmpty($html->messages);
+    }
+
+    public function testGetConfigByDBMSAllDrivers(){
+        $method = new ReflectionMethod(TGeneratorHelper::class, 'getConfigByDBMS');
+        foreach ([
+            TFormDinPdoConnection::DBMS_MYSQL,
+            TFormDinPdoConnection::DBMS_SQLSERVER,
+            TFormDinPdoConnection::DBMS_POSTGRES,
+            TFormDinPdoConnection::DBMS_SQLITE,
+            'other',
+        ] as $driver) {
+            TSysgenSession::setValue('DBMS', ['TYPE' => $driver, 'VERSION' => null]);
+            $cfg = $method->invoke(null);
+            $this->assertArrayHasKey('SCHEMA', $cfg);
+            $this->assertArrayHasKey('TPGRID', $cfg);
+        }
+    }
+
+    public function testMkDirCreatesDirectory(){
+        $tmpDir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'sysgen_mkdir_'.uniqid();
+        TGeneratorHelper::mkDir($tmpDir);
+        $this->assertDirectoryExists($tmpDir);
+        @rmdir($tmpDir);
+    }
     
     public function testGetConfigGridSqlServer_ScreenPagination()
     {

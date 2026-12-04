@@ -68,4 +68,20 @@ class TCreateConstantsTest extends TestCase
         $this->assertStringContainsString("'logo-link-class' => 'index.php?class=WelcomeView',", $output);
         $this->assertStringNotContainsString('Gen00', $output);
     }
+
+    public function testGetThemeNameAllThemes()
+    {
+        $map = [
+            TGeneratorHelper::THEME_THEME3     => 'theme3',
+            TGeneratorHelper::THEME_THEME3V5   => 'theme3_v5',
+            TGeneratorHelper::THEME_THEME4     => 'theme4',
+            TGeneratorHelper::THEME_THEME4V5   => 'theme4_v5',
+            TGeneratorHelper::THEME_ADMIBS5_V8 => 'adminbs5_v8',
+            'unknown'                          => 'theme_formdinv',
+        ];
+        foreach ($map as $sessionTheme => $expected) {
+            TSysgenSession::setValue(TableInfo::TP_SYSTEM_THEME, $sessionTheme);
+            $this->assertSame($expected, $this->create->getThemeName());
+        }
+    }
 }

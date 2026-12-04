@@ -1,4 +1,7 @@
 <?php
+/**
+ * @codeCoverageIgnore
+ */
 class Gen04 extends TPage
 {
     protected $form; // registration form

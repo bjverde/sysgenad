@@ -1,0 +1,155 @@
+<?php
+/**
+ * SysGen - System Generator with Formdin Framework
+ *
+ * @author  Bjverde <bjverde@yahoo.com.br>
+ * @license https://github.com/bjverde/sysgen/blob/master/LICENSE GPL-3.0
+ */
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Testes de integridade do código gerado:
+ * 1) Validação de sintaxe PHP (php -l) para todos os geradores PHP;
+ * 2) Execução real em SQLite in-memory para validar idempotência de permissions_sysgen.sql.
+ */
+class GeneratedCodeIntegrityTest extends TestCase
+{
+    private $sampleCols;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        TSysgenSession::setValue(TGeneratorHelper::GEN_SYSTEM_ACRONYM, 'test');
+        TSysgenSession::setValue('GEN_SYSTEM_VERSION', '1.0.0');
+        TSysgenSession::setValue('GEN_SYSTEM_NAME', 'Sistema Teste');
+        TSysgenSession::setValue(TableInfo::TP_SYSTEM_THEME, TGeneratorHelper::THEME_ADMIBS5_V8);
+        TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_TRECORD);
+        TSysgenSession::setValue(TableInfo::TP_FORM_STYLE, TableInfo::TP_FORM_STYLE_FORMDIN);
+
+        $this->sampleCols = [
+            'COLUMN_NAME' => ['id', 'categoria_id', 'nome', 'preco', 'ativo', 'dt_cadastro', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by', 'system_unit_id'],
+            'DATA_TYPE'   => ['int', 'int', 'varchar', 'decimal', 'boolean', 'date', 'datetime', 'datetime', 'datetime', 'int', 'int', 'int', 'int'],
+            'FORMDIN_TYPE' => [
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+                TCreateFormGeneric::FORMDIN_TYPE_DATE,
+                TCreateFormGeneric::FORMDIN_TYPE_DATETIME,
+                TCreateFormGeneric::FORMDIN_TYPE_DATETIME,
+                TCreateFormGeneric::FORMDIN_TYPE_DATETIME,
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+            ],
+            'CHAR_MAX'               => [null, null, 120, null, null, null, null, null, null, null, null, null, null],
+            'REQUIRED'               => ['true', 'true', 'true', 'false', 'false', 'false', 'false', 'false', 'false', 'false', 'false', 'false', 'false'],
+            TableInfo::KEY_TYPE      => [TableInfo::KEY_TYPE_PK, TableInfo::KEY_TYPE_FK, null, null, null, null, null, null, null, null, null, null, TableInfo::KEY_TYPE_FK],
+            'REFERENCED_TABLE_NAME'  => [null, 'categoria', null, null, null, null, null, null, null, null, null, null, 'system_unit'],
+            'REFERENCED_COLUMN_NAME' => [null, 'id', null, null, null, null, null, null, null, null, null, null, 'id'],
+        ];
+    }
+
+    private function assertValidPhpSyntax(string $phpCode, string $label): void
+    {
+        $tmpFile = tempnam(sys_get_temp_dir(), 'sysgen_lint_');
+        file_put_contents($tmpFile, $phpCode);
+        $cmd = escapeshellarg(PHP_BINARY).' -l '.escapeshellarg($tmpFile).' 2>&1';
+        $output = [];
+        $exitCode = 0;
+        exec($cmd, $output, $exitCode);
+        @unlink($tmpFile);
+
+        $this->assertSame(0, $exitCode, "Erro de sintaxe PHP em {$label}: ".implode("\n", $output));
+    }
+
+    public function testAllGeneratedPhpFilesHaveValidPhpSyntax()
+    {
+        $listTables = [
+            'TABLE_NAME' => ['produto', 'vw_resumo'],
+            'TABLE_TYPE' => [TableInfo::TB_TYPE_TABLE, TableInfo::TB_TYPE_VIEW],
+        ];
+
+        $model = new TCreateModel('model', 'produto', $this->sampleCols);
+        $model->setListInverseFks([['TABLE_NAME' => 'pedido_item', 'COLUMN_NAME' => 'produto_id']]);
+        $this->assertValidPhpSyntax($model->show(false), 'TCreateModel');
+
+        $form = new TCreateForm('views', 'produto', $this->sampleCols);
+        $form->setTableType(TableInfo::TB_TYPE_TABLE);
+        $this->assertValidPhpSyntax($form->show(false), 'TCreateForm (FormDin)');
+
+        $form->setFormStyle(TableInfo::TP_FORM_STYLE_ADIANTI);
+        $this->assertValidPhpSyntax($form->show(false), 'TCreateForm (Adianti)');
+
+        $list = new TCreateFormList('views', 'produto', $this->sampleCols);
+        $list->setTableType(TableInfo::TB_TYPE_TABLE);
+        $this->assertValidPhpSyntax($list->show(false), 'TCreateFormList');
+
+        $rest = new TCreateRestService('service', 'produto', $this->sampleCols);
+        $this->assertValidPhpSyntax($rest->show(false), 'TCreateRestService');
+
+        $permMig = new TCreatePermissionMigration();
+        $permMig->setListTableNames($listTables);
+        $this->assertValidPhpSyntax($permMig->show(false), 'TCreatePermissionMigration');
+
+        $detailCols = [
+            'COLUMN_NAME' => ['id', 'produto_id', 'descricao', 'quantidade'],
+            'DATA_TYPE'   => ['int', 'int', 'varchar', 'decimal'],
+        ];
+        $mdGrid = new TCreateMasterDetailForm('views', 'produto', $this->sampleCols, 'produto_item', 'produto_id', $detailCols);
+        $this->assertValidPhpSyntax($mdGrid->show(false), 'TCreateMasterDetailForm (DataGrid)');
+
+        $mdList = new TCreateMasterDetailForm('views', 'produto', $this->sampleCols, 'produto_item', 'produto_id', $detailCols);
+        $mdList->setMode(TCreateMasterDetailForm::MODE_FIELDLIST);
+        $this->assertValidPhpSyntax($mdList->show(false), 'TCreateMasterDetailForm (FieldList)');
+
+        $report = new TCreateReport('reports', 'vw_resumo', $this->sampleCols);
+        $this->assertValidPhpSyntax($report->show(false), 'TCreateReport');
+
+        $mig = new TCreateMigration();
+        $mig->addTableSchema('produto', $this->sampleCols);
+        $this->assertValidPhpSyntax($mig->show(false), 'TCreateMigration');
+
+        $constants = new TCreateConstants();
+        $this->assertValidPhpSyntax($constants->show(false), 'TCreateConstants');
+
+        $dbConfig = new TCreateConfigDataBase();
+        $this->assertValidPhpSyntax($dbConfig->show(false), 'TCreateConfigDataBase');
+    }
+
+    public function testPermissionSqlExecutesIdempotentlyInSqliteMemory()
+    {
+        if (!extension_loaded('pdo_sqlite')) {
+            $this->markTestSkipped('Extensão pdo_sqlite não disponível.');
+        }
+
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+        $pdo->exec("CREATE TABLE system_program (id INTEGER PRIMARY KEY, name VARCHAR(200), controller VARCHAR(200))");
+        $pdo->exec("CREATE TABLE system_group_program (id INTEGER PRIMARY KEY, system_group_id INTEGER, system_program_id INTEGER)");
+        $pdo->exec("CREATE TABLE db_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, script_id VARCHAR(50) UNIQUE, description VARCHAR(255), db_name VARCHAR(100), system_version VARCHAR(20), executed_at TEXT, status TEXT)");
+
+        $permSql = new TCreatePermissionSql();
+        $permSql->setListTableNames([
+            'TABLE_NAME' => ['tipo_cliente', 'vw_vendas'],
+            'TABLE_TYPE' => [TableInfo::TB_TYPE_TABLE, TableInfo::TB_TYPE_VIEW],
+        ]);
+        $sql = $permSql->show(false);
+
+        // Executa duas vezes para provar idempotência
+        $pdo->exec($sql);
+        $pdo->exec($sql);
+
+        $progCount  = (int) $pdo->query("SELECT COUNT(*) FROM system_program")->fetchColumn();
+        $groupCount = (int) $pdo->query("SELECT COUNT(*) FROM system_group_program")->fetchColumn();
+        $migCount   = (int) $pdo->query("SELECT COUNT(*) FROM db_migrations WHERE script_id = 'V001' AND status = 'success'")->fetchColumn();
+
+        $this->assertSame(3, $progCount);
+        $this->assertSame(3, $groupCount);
+        $this->assertSame(1, $migCount);
+    }
+}

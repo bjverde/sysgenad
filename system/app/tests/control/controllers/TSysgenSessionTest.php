@@ -10,13 +10,10 @@ use PHPUnit\Framework\TestCase;
 
 class TSysgenSessionTest extends TestCase
 {
-    public function testGetTpSysgenReturnsAdianti()
+    public function testGetTpSysgenAndSetGetValue()
     {
         $this->assertSame(TSysgenSession::TP_SYSGEN_ADIANTI, TSysgenSession::getTpSysgen());
-    }
 
-    public function testSetAndGetValue()
-    {
         TSysgenSession::setValue('UNIT_TEST_KEY', 'valor_teste');
         $this->assertSame('valor_teste', TSysgenSession::getValue('UNIT_TEST_KEY'));
 

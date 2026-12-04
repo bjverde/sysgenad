@@ -80,5 +80,22 @@ class TableInfoTest extends TestCase
         $expected = TableInfo::getDbmsWithVersion(TFormDinPdoConnection::DBMS_SQLSERVER);
         $this->assertEquals($expected, $result);
     }
-    
+
+    public function testOraclePostgresAndListDbmsWithVersion(){
+        $this->assertSame('ora', TableInfo::getPreDBMS(TFormDinPdoConnection::DBMS_ORACLE));
+        $this->assertNull(TableInfo::getPreDBMS('desconhecido'));
+
+        $this->assertTrue(TableInfo::getDbmsWithVersion(TFormDinPdoConnection::DBMS_POSTGRES));
+        $this->assertFalse(TableInfo::getDbmsWithVersion(TFormDinPdoConnection::DBMS_ORACLE));
+
+        $ssList = TableInfo::getListDbmsWithVersion(TFormDinPdoConnection::DBMS_SQLSERVER);
+        $this->assertIsArray($ssList);
+        $this->assertArrayHasKey(TableInfo::DBMS_VERSION_SQLSERVER_2012_GTE, $ssList);
+
+        $pgList = TableInfo::getListDbmsWithVersion(TFormDinPdoConnection::DBMS_POSTGRES);
+        $this->assertIsArray($pgList);
+        $this->assertArrayHasKey(TableInfo::DBMS_VERSION_POSTGRES_96_GTE, $pgList);
+
+        $this->assertFalse(TableInfo::getListDbmsWithVersion(TFormDinPdoConnection::DBMS_MYSQL));
+    }
 }

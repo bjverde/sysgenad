@@ -208,5 +208,33 @@ class TCreateModelTest extends TestCase
         $this->assertSame('?,?', $this->create->getParams());
         $this->assertSame('nmProduto', $this->create->removeUnderline('nm_produto'));
         $this->assertSame(TCreateFormGeneric::FORMDIN_TYPE_NUMBER, $this->create->getColumnPKeyPropertieFormDinType());
+        $this->assertSame('?', $this->create->getCharParam());
+
+        $this->assertSame('', $this->create->hasSchema());
+        $this->create->setTableSchema('public');
+        $this->assertSame('public', $this->create->getTableSchema());
+        $this->assertSame('public.', $this->create->hasSchema());
+    }
+
+    public function testExtractInverseFksFromSessionAndNonIdFkName()
+    {
+        TSysgenSession::setValue(TableInfo::FK_FIELDS_TABLE_SELECTED, [
+            TableInfo::TABLE_NAME     => ['pedido_item'],
+            TableInfo::COLUMN_NAME    => ['produto_id'],
+            'REFERENCED_TABLE_NAME'   => ['produto'],
+        ]);
+
+        $cols = [
+            'COLUMN_NAME'           => ['id', 'cd_categoria', 'nome'],
+            'DATA_TYPE'             => ['int', 'int', 'varchar'],
+            TableInfo::KEY_TYPE     => [TableInfo::KEY_TYPE_PK, TableInfo::KEY_TYPE_FK, null],
+            'REFERENCED_TABLE_NAME' => [null, 'categoria', null],
+        ];
+        $model = new TCreateModel('model', 'produto', $cols);
+        $output = $model->show(false);
+
+        $this->assertStringContainsString('private Categoria $categoria;', $output);
+        $this->assertStringContainsString('public function getPedidoItems()', $output);
+        $this->assertStringContainsString("parent::checkDependencies('PedidoItem', 'produto_id', \$id, 'PedidoItem');", $output);
     }
 }
