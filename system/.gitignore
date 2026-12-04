@@ -17,6 +17,7 @@
 /app/config/framework_hashes.php
 /app/config/ldap.ini
 /app/config/log.ini
+/app/config/palettes.php
 /app/config/permission.ini
 /app/config/sample.ini
 /app/config/sample.php
@@ -118,14 +119,14 @@ app/tests/phpunit-reports
 
 /.htaccess
 /.phpunit.result.cache
-#/composer.json
-#/composer.lock
+/composer.json
+/composer.lock
 /cmd.php
 /crontab.php
 /download.php
 /engine.php
 /index.php
-/init.php
+#/init.php 
 /LICENSE
 /htaccess-dist
 /menu-sem-acesso.xml
