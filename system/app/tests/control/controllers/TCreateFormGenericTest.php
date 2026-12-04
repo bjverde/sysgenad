@@ -1,0 +1,66 @@
+<?php
+/**
+ * SysGen - System Generator with Formdin Framework
+ *
+ * @author  Bjverde <bjverde@yahoo.com.br>
+ * @license https://github.com/bjverde/sysgen/blob/master/LICENSE GPL-3.0
+ */
+
+use PHPUnit\Framework\TestCase;
+
+class TCreateFormGenericTest extends TestCase
+{
+    private $create;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $listColumnsProperties = [
+            'COLUMN_NAME' => ['id_teste', 'nm_teste', 'dt_teste'],
+            'DATA_TYPE'   => ['int', 'varchar', 'date'],
+        ];
+        $this->create = new TCreateFormGeneric('modulos', 'Teste', $listColumnsProperties);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->create = null;
+        parent::tearDown();
+    }
+
+    public function testPrimaryKeyAndTableRefGetters()
+    {
+        $this->assertSame('ID_TESTE', $this->create->getPrimaryKeyTable());
+        $this->assertSame('teste', $this->create->getTableRef());
+        $this->assertSame('Teste', $this->create->getTableRefClass());
+        $this->assertSame('testeForm', $this->create->getTableRefClassForm());
+        $this->assertSame('form_testeForm', $this->create->getFormId());
+        $this->assertSame('testeForm.class.php', $this->create->getFormFileName());
+    }
+
+    public function testGridTypeAndDateFormatsDefaults()
+    {
+        $this->create->setGridType(null);
+        $this->assertSame(FormDinHelper::GRID_SIMPLE, $this->create->getGridType());
+
+        $this->create->setGridTypeFormList(null);
+        $this->assertSame(TableInfo::TP_GRID_FROM_LIST_AD, $this->create->getGridTypeFormList());
+
+        $this->assertSame(Message::MASK_DT_BR, $this->create->getDtView());
+        $this->assertSame(Message::MASK_DT_ISO, $this->create->getDtDb());
+    }
+
+    public function testConvertDataType2FormDinTypeWithNull()
+    {
+        $this->assertSame(TCreateFormGeneric::FORMDIN_TYPE_TEXT, TCreateFormGeneric::convertDataType2FormDinType(null));
+        $this->assertSame(TCreateFormGeneric::FORMDIN_TYPE_NUMBER, TCreateFormGeneric::convertDataType2FormDinType('integer'));
+    }
+
+    public function testAddMethodOnClear()
+    {
+        $this->create->addMethod_onClear(ESP);
+        $output = $this->create->getLinesString();
+        $this->assertStringContainsString('public function onClear()', $output);
+        $this->assertStringContainsString('$this->clearFilters();', $output);
+    }
+}
