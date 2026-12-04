@@ -11,13 +11,18 @@
  */
 
 /**
- * Gera o script SQL idempotente de permissões (system_program e system_group_program)
- * seguindo as diretrizes da skill adianti-permission.
+ * Gera o script SQL idempotente de permissões (system_program, system_group_program e db_migrations)
+ * seguindo as diretrizes das skills adianti-permission e adianti-migration.
  */
 class TCreatePermissionSql extends TCreateFileContent
 {
+    const DEFAULT_MIGRATION_VERSION     = 'V001';
+    const DEFAULT_MIGRATION_DESCRIPTION = 'Permissões iniciais geradas pelo SysGenAd';
+    const DEFAULT_DATABASE_PERMISSION   = 'permission';
+
     private $listTableNames;
     private $groupId = 1;
+    private $migrationVersion = self::DEFAULT_MIGRATION_VERSION;
 
     public function __construct()
     {
@@ -44,6 +49,15 @@ class TCreatePermissionSql extends TCreateFileContent
     public function getGroupId()
     {
         return $this->groupId;
+    }
+    //--------------------------------------------------------------------------------------
+    public function setMigrationVersion($migrationVersion)
+    {
+        $this->migrationVersion = (string) $migrationVersion;
+    }
+    public function getMigrationVersion()
+    {
+        return $this->migrationVersion;
     }
     //--------------------------------------------------------------------------------------
     /**
@@ -118,6 +132,30 @@ class TCreatePermissionSql extends TCreateFileContent
         $this->addBlankLine();
     }
     //--------------------------------------------------------------------------------------
+    private function addMigrationTrackingSqlBlock()
+    {
+        $version = str_replace("'", "''", $this->getMigrationVersion());
+        $description = str_replace("'", "''", self::DEFAULT_MIGRATION_DESCRIPTION);
+        $dbName = self::DEFAULT_DATABASE_PERMISSION;
+        $systemVersion = (string) TSysgenSession::getValue('GEN_SYSTEM_VERSION');
+        $systemVersion = $systemVersion !== '' ? str_replace("'", "''", $systemVersion) : '1.0.0';
+
+        $this->addLine('-- ============================================================================');
+        $this->addLine('-- Registro na tabela de controle de migrations (db_migrations / FormDinMigrationRunner)');
+        $this->addLine('-- Marca '.$version.' como executada para que futuras migrations continuem normalmente.');
+        $this->addLine('-- ============================================================================');
+        $this->addLine('INSERT INTO db_migrations (script_id, description, db_name, system_version, executed_at, status)');
+        $this->addLine("SELECT '".$version."',");
+        $this->addLine(ESP."'".$description."',");
+        $this->addLine(ESP."'".$dbName."',");
+        $this->addLine(ESP."'".$systemVersion."',");
+        $this->addLine(ESP.'CURRENT_TIMESTAMP,');
+        $this->addLine(ESP."'success'");
+        $this->addLine('WHERE NOT EXISTS (');
+        $this->addLine(ESP."SELECT 1 FROM db_migrations WHERE script_id = '".$version."'");
+        $this->addLine(');');
+    }
+    //--------------------------------------------------------------------------------------
     public function show($print = false)
     {
         $this->setLinesArrayBranco();
@@ -131,6 +169,8 @@ class TCreatePermissionSql extends TCreateFileContent
         foreach ($this->getProgramsList() as $program) {
             $this->addProgramSqlBlock($program['name'], $program['controller']);
         }
+
+        $this->addMigrationTrackingSqlBlock();
 
         return $this->showContent($print);
     }

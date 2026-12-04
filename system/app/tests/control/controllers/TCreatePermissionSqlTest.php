@@ -65,5 +65,8 @@ class TCreatePermissionSqlTest extends TestCase
         $this->assertStringNotContainsString("'VwVendasForm'", $output);
         $this->assertStringContainsString('INSERT INTO system_group_program (id, system_group_id, system_program_id)', $output);
         $this->assertStringContainsString('WHERE gp.system_group_id = 2', $output);
+        $this->assertStringContainsString('INSERT INTO db_migrations (script_id, description, db_name, system_version, executed_at, status)', $output);
+        $this->assertStringContainsString("SELECT 'V001',", $output);
+        $this->assertStringContainsString("SELECT 1 FROM db_migrations WHERE script_id = 'V001'", $output);
     }
 }
