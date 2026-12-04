@@ -16,7 +16,13 @@ param(
     [Alias('Method')]
     [string]$Modo = 'auto',
 
-    [switch]$comIA
+    [ValidateSet('', 'template', 'framework')]
+    [Alias('AdiantiTipo')]
+    [string]$Adianti = '',
+
+    [switch]$comIA,
+
+    [switch]$updateFD5
 )
 
 # Força o console a utilizar UTF-8 para exibir acentuação e ícones corretamente
@@ -30,7 +36,7 @@ $ErrorActionPreference = 'Stop'
 # ──────────────────────────────────────────────
 $ProjectRoot = $PSScriptRoot
 $TmpDir = Join-Path -Path $ProjectRoot -ChildPath 'tmp'
-$MSG_EXEMPLO = ' Uso: .\montar-projeto.ps1 [-Modo auto|clone|zip] [-comIA]'
+$MSG_EXEMPLO = ' Uso: .\montar-projeto.ps1 [-Modo auto|clone|zip] [-Adianti template|framework] [-comIA] [-updateFD5]'
 
 # Ícones via codepoint Unicode (evita erro de parser no PowerShell 5.1 mesmo se o editor remover o BOM)
 $IconRocket = [char]::ConvertFromUtf32(0x1F680)
@@ -324,6 +330,66 @@ function Copy-DirectoryContent {
     }
 }
 
+function Resolve-RepoSourceDir {
+    param(
+        [Parameter(Mandatory)]
+        [string]$RepoRootDir,
+
+        [object]$SubPath = ''
+    )
+
+    if ($null -eq $SubPath) {
+        return $RepoRootDir
+    }
+
+    $Candidates = @($SubPath) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
+    if ($Candidates.Count -eq 0) {
+        return $RepoRootDir
+    }
+
+    foreach ($Candidate in $Candidates) {
+        $FullCandidate = Join-Path -Path $RepoRootDir -ChildPath ([string]$Candidate)
+        if ([System.IO.Directory]::Exists($FullCandidate)) {
+            return $FullCandidate
+        }
+    }
+
+    $FirstPath = Join-Path -Path $RepoRootDir -ChildPath ([string]$Candidates[0])
+    throw "Diretório de origem não encontrado: '$FirstPath'."
+}
+
+function Show-RepositoryVersion {
+    param(
+        [Parameter(Mandatory)]
+        [string]$RepoName,
+
+        [Parameter(Mandatory)]
+        [string]$ProjectRoot
+    )
+
+    if ($RepoName -eq 'adianti-fork-template' -or $RepoName -eq 'adianti-fork-framework') {
+        $VersionFile = Join-Path -Path $ProjectRoot -ChildPath 'system\lib\VERSION'
+        if ([System.IO.File]::Exists($VersionFile)) {
+            $AdiantiVersion = [System.IO.File]::ReadAllText($VersionFile, [System.Text.Encoding]::UTF8).Trim()
+            if (-not [string]::IsNullOrWhiteSpace($AdiantiVersion)) {
+                Write-Green "   $IconCheck Atualizado para a versão $AdiantiVersion"
+            }
+        }
+        return
+    }
+
+    if ($RepoName -eq 'formDin5') {
+        $HelperFile = Join-Path -Path $ProjectRoot -ChildPath 'system\app\lib\widget\FormDin5\helpers\FormDinHelper.class.php'
+        if ([System.IO.File]::Exists($HelperFile)) {
+            $Content = [System.IO.File]::ReadAllText($HelperFile, [System.Text.Encoding]::UTF8)
+            if ($Content -match "const\s+FORMDIN_VERSION\s*=\s*['""]([^'""]+)['""]") {
+                $FormDinVersion = $Matches[1]
+                Write-Green "   $IconCheck Atualizado para a versão $FormDinVersion"
+            }
+        }
+    }
+}
+
 function Expand-ZipFast {
     param(
         [Parameter(Mandatory)]
@@ -351,7 +417,7 @@ function Install-RepoViaClone {
         [Parameter(Mandatory)]
         [string]$TmpDir,
 
-        [string]$SubPath = '',
+        [object]$SubPath = '',
 
         [Parameter(Mandatory)]
         [ValidateSet('Replace', 'GitIgnore', 'PreserveExisting')]
@@ -374,11 +440,7 @@ function Install-RepoViaClone {
             throw "Falha ao clonar o repositório '$RepoUrl' (código $LASTEXITCODE)."
         }
 
-        $SourceDir = if ([string]::IsNullOrWhiteSpace($SubPath)) {
-            $TempCloneDir
-        } else {
-            Join-Path -Path $TempCloneDir -ChildPath $SubPath
-        }
+        $SourceDir = Resolve-RepoSourceDir -RepoRootDir $TempCloneDir -SubPath $SubPath
 
         Write-Cyan "   $IconOpen Aplicando arquivos em '$TargetDir' (política: $UpdatePolicy)..."
         Copy-DirectoryContent -SourceDir $SourceDir -TargetDir $TargetDir -UpdatePolicy $UpdatePolicy
@@ -405,7 +467,7 @@ function Install-RepoViaZip {
         [Parameter(Mandatory)]
         [string]$TmpDir,
 
-        [string]$SubPath = '',
+        [object]$SubPath = '',
 
         [Parameter(Mandatory)]
         [ValidateSet('Replace', 'GitIgnore', 'PreserveExisting')]
@@ -440,11 +502,7 @@ function Install-RepoViaZip {
             $ExtractDir
         }
 
-        $SourceDir = if ([string]::IsNullOrWhiteSpace($SubPath)) {
-            $RepoRootDir
-        } else {
-            Join-Path -Path $RepoRootDir -ChildPath $SubPath
-        }
+        $SourceDir = Resolve-RepoSourceDir -RepoRootDir $RepoRootDir -SubPath $SubPath
 
         Write-Cyan "   $IconOpen Aplicando arquivos em '$TargetDir' (política: $UpdatePolicy)..."
         Copy-DirectoryContent -SourceDir $SourceDir -TargetDir $TargetDir -UpdatePolicy $UpdatePolicy
@@ -478,7 +536,7 @@ function Install-ProjectRepository {
         [Parameter(Mandatory)]
         [string]$TmpDir,
 
-        [string]$SubPath = '',
+        [object]$SubPath = '',
 
         [Parameter(Mandatory)]
         [ValidateSet('Replace', 'GitIgnore', 'PreserveExisting')]
@@ -532,13 +590,35 @@ if ($comIA) {
     }
 }
 
-$Repositorios += @{
-    Name         = 'adianti-fork-template'
-    RepoUrl      = 'https://github.com/bjverde/adianti-fork-template.git'
-    ZipUrl       = 'https://github.com/bjverde/adianti-fork-template/archive/HEAD.zip'
-    TargetDir    = Join-Path -Path $ProjectRoot -ChildPath 'system'
-    SubPath      = 'template'
-    UpdatePolicy = 'GitIgnore'
+if ($Adianti -eq 'framework') {
+    $Repositorios += @{
+        Name         = 'adianti-fork-framework'
+        RepoUrl      = 'https://github.com/bjverde/adianti-fork-framework.git'
+        ZipUrl       = 'https://github.com/bjverde/adianti-fork-framework/archive/HEAD.zip'
+        TargetDir    = Join-Path -Path $ProjectRoot -ChildPath 'system'
+        SubPath      = 'framework'
+        UpdatePolicy = 'GitIgnore'
+    }
+} elseif ($Adianti -eq 'template') {
+    $Repositorios += @{
+        Name         = 'adianti-fork-template'
+        RepoUrl      = 'https://github.com/bjverde/adianti-fork-template.git'
+        ZipUrl       = 'https://github.com/bjverde/adianti-fork-template/archive/HEAD.zip'
+        TargetDir    = Join-Path -Path $ProjectRoot -ChildPath 'system'
+        SubPath      = 'template'
+        UpdatePolicy = 'GitIgnore'
+    }
+}
+
+if ($updateFD5) {
+    $Repositorios += @{
+        Name         = 'formDin5'
+        RepoUrl      = 'https://github.com/bjverde/formDin5.git'
+        ZipUrl       = 'https://github.com/bjverde/formDin5/archive/HEAD.zip'
+        TargetDir    = Join-Path -Path $ProjectRoot -ChildPath 'system\app\lib\widget\FormDin5'
+        SubPath      = 'FormDin5\lib\widget\FormDin5'
+        UpdatePolicy = 'Replace'
+    }
 }
 
 # ──────────────────────────────────────────────
@@ -549,30 +629,57 @@ $TIME_INICIO = Get-Date
 Clear-Host
 
 Write-Host ''
-Write-Green " $IconRocket Monta ambiente do projeto Adianti Starter"
+Write-Green " $IconRocket Monta ambiente do projeto em Adianti"
 Write-Host ''
 Write-Yellow " $IconWarn  Aviso Inicial:"
-if ($comIA) {
-    Write-Yellow '    • A pasta .agents/ será apagada e atualizada com a versão mais recente.'
+if ($Repositorios.Count -eq 0) {
+    Write-Yellow '    • É necessário informar o que deseja montar ou atualizar (-Adianti, -comIA e/ou -updateFD5).'
+} else {
+    if ($comIA) {
+        Write-Yellow '    • A pasta .agents/ será apagada e atualizada com a versão mais recente.'
+    }
+    if ($updateFD5) {
+        Write-Yellow '    • A pasta system/app/lib/widget/FormDin5/ será apagada e atualizada com a versão mais recente.'
+    }
+    if (-not [string]::IsNullOrWhiteSpace($Adianti)) {
+        Write-Yellow '    • Na pasta system/, arquivos listados no system/.gitignore serão atualizados;'
+        Write-Yellow '      arquivos fora do .gitignore (versionados) serão preservados.'
+    }
 }
-Write-Yellow '    • Na pasta system/, arquivos listados no system/.gitignore serão atualizados;'
-Write-Yellow '      arquivos fora do .gitignore (versionados) serão preservados.'
 Write-Host ''
 Write-Yellow " $IconFolder Pasta Raiz                  : $ProjectRoot"
 Write-Yellow " $IconGear  Modo (-Modo)                : $Modo (efetivo: $ModoEfetivo)"
+if (-not [string]::IsNullOrWhiteSpace($Adianti)) {
+    Write-Yellow " $IconBox Base Adianti (-Adianti)     : $Adianti (adianti-fork-$Adianti)"
+} else {
+    Write-Yellow " $IconBox Base Adianti (-Adianti)     : Não informado (use -Adianti template ou -Adianti framework)"
+}
 if ($comIA) {
     Write-Yellow " $IconBot Skills IA (-comIA)          : Sim (.agents será atualizada)"
 } else {
     Write-Yellow " $IconBot Skills IA (-comIA)          : Não (use -comIA para incluir .agents)"
 }
+if ($updateFD5) {
+    Write-Yellow " $IconBox FormDin5 (-updateFD5)       : Sim (system/app/lib/widget/FormDin5 será atualizada)"
+} else {
+    Write-Yellow " $IconBox FormDin5 (-updateFD5)       : Não (use -updateFD5 para atualizar FormDin5)"
+}
 Write-Yellow " $IconBox Etapas a executar           : $($Repositorios.Count)"
 Write-Host ''
 Write-Yellow " $IconBulb Dica de Parâmetros:"
-Write-Yellow '    -Modo   : auto (padrão: clone se Git existir, senão zip), clone ou zip'
-Write-Yellow '    -comIA  : Inclui e atualiza a pasta .agents com as skills de IA (opcional)'
+Write-Yellow '    -Modo      : auto (padrão: clone se Git existir, senão zip), clone ou zip'
+Write-Yellow '    -Adianti   : template (adianti-fork-template) ou framework (adianti-fork-framework) — sempre atualiza para a última versão'
+Write-Yellow '    -comIA     : Inclui e atualiza a pasta .agents com as skills de IA (opcional)'
+Write-Yellow '    -updateFD5 : Atualiza system/app/lib/widget/FormDin5 com o projeto formDin5 (opcional)'
 Write-Host ''
 Write-Host $MSG_EXEMPLO
 Write-Host ''
+
+if ($Repositorios.Count -eq 0) {
+    Write-Yellow " $IconWarn  Nenhuma ação selecionada. Informe ao menos um parâmetro acima para executar."
+    Write-Host ''
+    exit 0
+}
 
 # ──────────────────────────────────────────────
 # EXECUÇÃO DAS ETAPAS
@@ -591,6 +698,7 @@ for ($i = 0; $i -lt $TotalSteps; $i++) {
         -ModoEfetivo $ModoEfetivo `
         -Step ($i + 1) `
         -TotalSteps $TotalSteps
+    Show-RepositoryVersion -RepoName $Repo.Name -ProjectRoot $ProjectRoot
     Write-Host ''
 }
 

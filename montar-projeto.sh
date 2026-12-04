@@ -15,12 +15,14 @@ set -euo pipefail
 # PARÂMETROS E CONFIGURAÇÕES
 # ──────────────────────────────────────────────
 MODO="auto"
+ADIANTI=""
 COM_IA=false
+UPDATE_FD5=false
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$SCRIPT_DIR"
 TMP_DIR="$PROJECT_ROOT/tmp"
-MSG_EXEMPLO=" Uso: ./montar-projeto.sh [--modo auto|clone|zip] [--comIA]"
+MSG_EXEMPLO=" Uso: ./montar-projeto.sh [--modo auto|clone|zip] [--adianti template|framework] [--comIA] [--updateFD5]"
 
 # Cores ANSI
 RED='\033[0;31m'
@@ -36,14 +38,16 @@ write_cyan()   { printf '%b%s%b\n' "$CYAN" "$1" "$NC"; }
 
 show_help() {
     cat <<EOF
-🚀 Monta ambiente do projeto Adianti Starter
+🚀 Monta ambiente do projeto em Adianti
 
 $MSG_EXEMPLO
 
 Opções:
-  -m, --modo <auto|clone|zip>  Define o modo de obtenção (padrão: auto)
-      --comIA, --com-ia        Inclui e atualiza a pasta .agents com as skills de IA
-  -h, --help                   Exibe esta ajuda
+  -m, --modo <auto|clone|zip>         Define o modo de obtenção (padrão: auto)
+  -a, --adianti <template|framework>  Base Adianti (sempre atualiza para a última versão)
+      --comIA, --com-ia               Inclui e atualiza a pasta .agents com as skills de IA
+      --updateFD5, --update-fd5       Atualiza system/app/lib/widget/FormDin5 com o projeto formDin5
+  -h, --help                          Exibe esta ajuda
 EOF
 }
 
@@ -62,8 +66,25 @@ while [[ $# -gt 0 ]]; do
             MODO="${1#*=}"
             shift
             ;;
+        -a|--adianti)
+            if [[ $# -lt 2 ]]; then
+                write_red " ❌ Erro: o parâmetro '$1' exige um valor (template ou framework)."
+                echo "$MSG_EXEMPLO"
+                exit 1
+            fi
+            ADIANTI="$2"
+            shift 2
+            ;;
+        --adianti=*)
+            ADIANTI="${1#*=}"
+            shift
+            ;;
         --comIA|--com-ia)
             COM_IA=true
+            shift
+            ;;
+        --updateFD5|--update-fd5)
+            UPDATE_FD5=true
             shift
             ;;
         -h|--help)
@@ -82,6 +103,15 @@ case "$MODO" in
     auto|clone|zip) ;;
     *)
         write_red " ❌ Modo inválido: '$MODO'. Use: auto, clone ou zip."
+        echo "$MSG_EXEMPLO"
+        exit 1
+        ;;
+esac
+
+case "$ADIANTI" in
+    ""|template|framework) ;;
+    *)
+        write_red " ❌ Valor inválido para --adianti: '$ADIANTI'. Use: template ou framework."
         echo "$MSG_EXEMPLO"
         exit 1
         ;;
@@ -162,7 +192,6 @@ load_ignored_paths_fallback() {
 
     while IFS= read -r line || [[ -n "$line" ]]; do
         line="${line%$'\r'}"
-        # Remove espaços nas pontas
         line="${line#"${line%%[![:space:]]*}"}"
         line="${line%"${line##*[![:space:]]}"}"
         [[ -z "$line" || "${line:0:1}" == "#" ]] && continue
@@ -191,7 +220,6 @@ load_ignored_paths_fallback() {
             fi
             pat="${pat%/}"
 
-            # Conversão simples para glob bash
             if [[ "$anchored" == true ]]; then
                 # shellcheck disable=SC2053
                 if [[ "$rel" == $pat || "$rel" == $pat/* ]]; then
@@ -302,6 +330,33 @@ copy_directory_content() {
     fi
 }
 
+show_repository_version() {
+    local repo_name="$1"
+
+    if [[ "$repo_name" == "adianti-fork-template" || "$repo_name" == "adianti-fork-framework" ]]; then
+        local version_file="$PROJECT_ROOT/system/lib/VERSION"
+        if [[ -f "$version_file" ]]; then
+            local adianti_version
+            adianti_version="$(tr -d '[:space:]' < "$version_file")"
+            if [[ -n "$adianti_version" ]]; then
+                write_green "   ✅ Atualizado para a versão $adianti_version"
+            fi
+        fi
+        return
+    fi
+
+    if [[ "$repo_name" == "formDin5" ]]; then
+        local helper_file="$PROJECT_ROOT/system/app/lib/widget/FormDin5/helpers/FormDinHelper.class.php"
+        if [[ -f "$helper_file" ]]; then
+            local formdin_version
+            formdin_version="$(sed -nE "s/.*const[[:space:]]+FORMDIN_VERSION[[:space:]]*=[[:space:]]*['\"]([^'\"]+)['\"].*/\1/p" "$helper_file" | head -n 1)"
+            if [[ -n "$formdin_version" ]]; then
+                write_green "   ✅ Atualizado para a versão $formdin_version"
+            fi
+        fi
+    fi
+}
+
 install_repo_via_clone() {
     local name="$1"
     local repo_url="$2"
@@ -409,12 +464,30 @@ if [[ "$COM_IA" == true ]]; then
     REPO_POLICIES+=("Replace")
 fi
 
-REPO_NAMES+=("adianti-fork-template")
-REPO_URLS+=("https://github.com/bjverde/adianti-fork-template.git")
-REPO_ZIPS+=("https://github.com/bjverde/adianti-fork-template/archive/HEAD.zip")
-REPO_TARGETS+=("$PROJECT_ROOT/system")
-REPO_SUBPATHS+=("template")
-REPO_POLICIES+=("GitIgnore")
+if [[ "$ADIANTI" == "framework" ]]; then
+    REPO_NAMES+=("adianti-fork-framework")
+    REPO_URLS+=("https://github.com/bjverde/adianti-fork-framework.git")
+    REPO_ZIPS+=("https://github.com/bjverde/adianti-fork-framework/archive/HEAD.zip")
+    REPO_TARGETS+=("$PROJECT_ROOT/system")
+    REPO_SUBPATHS+=("framework")
+    REPO_POLICIES+=("GitIgnore")
+elif [[ "$ADIANTI" == "template" ]]; then
+    REPO_NAMES+=("adianti-fork-template")
+    REPO_URLS+=("https://github.com/bjverde/adianti-fork-template.git")
+    REPO_ZIPS+=("https://github.com/bjverde/adianti-fork-template/archive/HEAD.zip")
+    REPO_TARGETS+=("$PROJECT_ROOT/system")
+    REPO_SUBPATHS+=("template")
+    REPO_POLICIES+=("GitIgnore")
+fi
+
+if [[ "$UPDATE_FD5" == true ]]; then
+    REPO_NAMES+=("formDin5")
+    REPO_URLS+=("https://github.com/bjverde/formDin5.git")
+    REPO_ZIPS+=("https://github.com/bjverde/formDin5/archive/HEAD.zip")
+    REPO_TARGETS+=("$PROJECT_ROOT/system/app/lib/widget/FormDin5")
+    REPO_SUBPATHS+=("FormDin5/lib/widget/FormDin5")
+    REPO_POLICIES+=("Replace")
+fi
 
 # ──────────────────────────────────────────────
 # INÍCIO / APRESENTAÇÃO
@@ -425,30 +498,57 @@ if [[ -t 1 ]]; then
 fi
 
 echo ""
-write_green " 🚀 Monta ambiente do projeto Adianti Starter"
+write_green " 🚀 Monta ambiente do projeto em Adianti"
 echo ""
 write_yellow " ⚠️  Aviso Inicial:"
-if [[ "$COM_IA" == true ]]; then
-    write_yellow "    • A pasta .agents/ será apagada e atualizada com a versão mais recente."
+if [[ ${#REPO_NAMES[@]} -eq 0 ]]; then
+    write_yellow "    • É necessário informar o que deseja montar ou atualizar (--adianti, --comIA e/ou --updateFD5)."
+else
+    if [[ "$COM_IA" == true ]]; then
+        write_yellow "    • A pasta .agents/ será apagada e atualizada com a versão mais recente."
+    fi
+    if [[ "$UPDATE_FD5" == true ]]; then
+        write_yellow "    • A pasta system/app/lib/widget/FormDin5/ será apagada e atualizada com a versão mais recente."
+    fi
+    if [[ -n "$ADIANTI" ]]; then
+        write_yellow "    • Na pasta system/, arquivos listados no system/.gitignore serão atualizados;"
+        write_yellow "      arquivos fora do .gitignore (versionados) serão preservados."
+    fi
 fi
-write_yellow "    • Na pasta system/, arquivos listados no system/.gitignore serão atualizados;"
-write_yellow "      arquivos fora do .gitignore (versionados) serão preservados."
 echo ""
 write_yellow " 📁 Pasta Raiz                  : $PROJECT_ROOT"
 write_yellow " ⚙️  Modo (--modo)               : $MODO (efetivo: $MODO_EFETIVO)"
+if [[ -n "$ADIANTI" ]]; then
+    write_yellow " 📦 Base Adianti (--adianti)    : $ADIANTI (adianti-fork-$ADIANTI)"
+else
+    write_yellow " 📦 Base Adianti (--adianti)    : Não informado (use --adianti template ou --adianti framework)"
+fi
 if [[ "$COM_IA" == true ]]; then
     write_yellow " 🤖 Skills IA (--comIA)         : Sim (.agents será atualizada)"
 else
     write_yellow " 🤖 Skills IA (--comIA)         : Não (use --comIA para incluir .agents)"
 fi
+if [[ "$UPDATE_FD5" == true ]]; then
+    write_yellow " 📦 FormDin5 (--updateFD5)      : Sim (system/app/lib/widget/FormDin5 será atualizada)"
+else
+    write_yellow " 📦 FormDin5 (--updateFD5)      : Não (use --updateFD5 para atualizar FormDin5)"
+fi
 write_yellow " 📦 Etapas a executar           : ${#REPO_NAMES[@]}"
 echo ""
 write_yellow " 💡 Dica de Parâmetros:"
-write_yellow "    --modo   : auto (padrão: clone se Git existir, senão zip), clone ou zip"
-write_yellow "    --comIA  : Inclui e atualiza a pasta .agents com as skills de IA (opcional)"
+write_yellow "    --modo      : auto (padrão: clone se Git existir, senão zip), clone ou zip"
+write_yellow "    --adianti   : template (adianti-fork-template) ou framework (adianti-fork-framework) — sempre atualiza para a última versão"
+write_yellow "    --comIA     : Inclui e atualiza a pasta .agents com as skills de IA (opcional)"
+write_yellow "    --updateFD5 : Atualiza system/app/lib/widget/FormDin5 com o projeto formDin5 (opcional)"
 echo ""
 echo "$MSG_EXEMPLO"
 echo ""
+
+if [[ ${#REPO_NAMES[@]} -eq 0 ]]; then
+    write_yellow " ⚠️  Nenhuma ação selecionada. Informe ao menos um parâmetro acima para executar."
+    echo ""
+    exit 0
+fi
 
 # ──────────────────────────────────────────────
 # EXECUÇÃO DAS ETAPAS
@@ -465,6 +565,7 @@ for ((i = 0; i < TOTAL_STEPS; i++)); do
         "$MODO_EFETIVO" \
         "$((i + 1))" \
         "$TOTAL_STEPS"
+    show_repository_version "${REPO_NAMES[$i]}"
     echo ""
 done
 
