@@ -411,6 +411,44 @@ class TGeneratorHelper
             $geradorForm->setDtDb($dtDB);
             $geradorForm->saveFile();
         }
+
+        if ($tableType == TableInfo::TB_TYPE_VIEW) {
+            self::createFileReport($tableName, $listColumnsProperties);
+        }
+    }
+
+    public static function createFileReport($tableName, $listColumnsProperties)
+    {
+        $pathFolder = self::getPathNewSystem().DS.'app'.DS.'control'.DS.'maindatabase'.DS.'reports';
+        if (!is_dir($pathFolder)) {
+            mkdir($pathFolder, 0777, true);
+        }
+        $generator = new TCreateReport($pathFolder, $tableName, $listColumnsProperties);
+        $generator->saveFile();
+    }
+
+    public static function createFileMasterDetail($masterTableName, $masterColumnsProperties, $detailTableName, $detailFkColumn, $detailColumnsProperties, $mode = TCreateMasterDetailForm::MODE_DATAGRID)
+    {
+        $pathFolder = self::getPathNewSystem().DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views';
+        if (!is_dir($pathFolder)) {
+            mkdir($pathFolder, 0777, true);
+        }
+        $generator = new TCreateMasterDetailForm($pathFolder, $masterTableName, $masterColumnsProperties, $detailTableName, $detailFkColumn, $detailColumnsProperties);
+        $generator->setMode($mode);
+        $generator->saveFile();
+    }
+
+    public static function createFileInitialMigration($tablesSchemaMap)
+    {
+        $generator = new TCreateMigration();
+        foreach ($tablesSchemaMap as $tableName => $props) {
+            $generator->addTableSchema($tableName, $props);
+        }
+        $dir = $generator->getFilePath();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        $generator->saveFile();
     }
 
     public static function createFilesControllesAndRoutesAPI($tableName, $listColumnsProperties, $tableSchema, $tableType)
