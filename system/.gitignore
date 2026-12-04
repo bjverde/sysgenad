@@ -79,6 +79,9 @@
 /app/reports
 
 /app/resources/*
+/app/resources/styles-print-bundle.css
+/app/resources/styles-print-slim.css
+/app/resources/styles-print.css
 
 /app/service/auth/
 /app/service/cli/
@@ -86,6 +89,7 @@
 /app/service/log/
 /app/service/rest/
 /app/service/system/
+/app/service/TestService.php
 
 /app/templates/adminbs5/
 /app/templates/adminbs5_t/
