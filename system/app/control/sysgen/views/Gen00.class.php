@@ -52,6 +52,12 @@ class Gen00 extends TPage
                 $frm->addButton('Ajuda sobre Grid',null,['helpTipGrid','onReload'],null,null,true,false,'fa:life-ring fa-fw #f0db4f');                
                 $listTpGrid = array(TableInfo::TP_GRID_FROM_LIST_AD=>'Adianti Nativo',TableInfo::TP_GRID_FROM_LIST_FD5=>'Formdin5');
                 $frm->addRadioField(TableInfo::TP_GRID_FROM_LIST, Message::FIELD_TP_GRID, true, $listTpGrid, false, true, TableInfo::TP_GRID_FROM_LIST_AD, 3, null, null, null, false);
+
+                $listTpPersistence = array(
+                    TableInfo::TP_PERSISTENCE_TRECORD => 'Adianti 8 (TRecord)',
+                    TableInfo::TP_PERSISTENCE_DAO_VO  => 'FormDin5 + DAO/VO (Legado)'
+                );
+                $frm->addRadioField(TableInfo::TP_PERSISTENCE, 'Arquitetura de Persistência:', true, $listTpPersistence, false, true, TableInfo::TP_PERSISTENCE_TRECORD, 2, null, null, null, false);
             //$frm->closeGroup();
 
             $frm->addGroupField('gpx3', Message::GEN00_GPX3_TITLE);
@@ -136,6 +142,7 @@ class Gen00 extends TPage
             TSession::setValue(TableInfo::TP_SYSTEM,RequestHelper::get(TableInfo::TP_SYSTEM));
             TSession::setValue(TableInfo::TP_SYSTEM_THEME,RequestHelper::get(TableInfo::TP_SYSTEM_THEME));
             TSession::setValue(TableInfo::TP_GRID_FROM_LIST,RequestHelper::get(TableInfo::TP_GRID_FROM_LIST));
+            TSession::setValue(TableInfo::TP_PERSISTENCE,RequestHelper::get(TableInfo::TP_PERSISTENCE));
             TSession::setValue('EASYLABEL',RequestHelper::get('EASYLABEL'));
             AdiantiCoreApplication::loadPage('Gen01');
         } catch (Exception $e) {

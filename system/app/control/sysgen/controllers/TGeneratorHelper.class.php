@@ -200,6 +200,17 @@ class TGeneratorHelper
         $file->setListTableNames($listTable);
         $file->saveFile();
     }
+
+    public static function createFilePermissionsSql($listTable)
+    {
+        $file = new TCreatePermissionSql();
+        $file->setListTableNames($listTable);
+        $dir = $file->getFilePath();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        $file->saveFile();
+    }
     
     public static function createFileIndex()
     {
@@ -401,11 +412,18 @@ class TGeneratorHelper
         //$generator->saveFile();
     }
     
+    public static function isLegacyDaoVoMode()
+    {
+        return TSysgenSession::getValue(TableInfo::TP_PERSISTENCE) === TableInfo::TP_PERSISTENCE_DAO_VO;
+    }
+
     public static function createFilesFormControllerModelFromTable($tableName, $listColumnsProperties, $tableSchema, $tableType)
     {
         self::createFilesModel($tableName, $listColumnsProperties,$tableSchema,$tableType);
-        self::createFilesDaoVoFromTable($tableName, $listColumnsProperties,$tableSchema,$tableType);
-        self::createFilesControllers($tableName, $listColumnsProperties, $tableSchema, $tableType);
+        if (self::isLegacyDaoVoMode()) {
+            self::createFilesDaoVoFromTable($tableName, $listColumnsProperties,$tableSchema,$tableType);
+            self::createFilesControllers($tableName, $listColumnsProperties, $tableSchema, $tableType);
+        }
         //self::createFilesTests($tableName, $listColumnsProperties, $tableSchema, $tableType);
 
         if( TSysgenSession::getValue(TableInfo::TP_SYSTEM) != TGeneratorHelper::TP_SYSTEM_REST ){

@@ -50,6 +50,17 @@ class TGeneratorHelperTest extends TestCase
         $this->assertSame('TipoCliente', TGeneratorHelper::toPascalCase('TIPO_CLIENTE'));
         $this->assertSame('TipoCliente', TGeneratorHelper::toPascalCase('tipoCliente'));
     }
+
+    public function testIsLegacyDaoVoMode(){
+        TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, null);
+        $this->assertFalse(TGeneratorHelper::isLegacyDaoVoMode());
+
+        TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_TRECORD);
+        $this->assertFalse(TGeneratorHelper::isLegacyDaoVoMode());
+
+        TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_DAO_VO);
+        $this->assertTrue(TGeneratorHelper::isLegacyDaoVoMode());
+    }
     
     public function testGetConfigGridSqlServer_ScreenPagination()
     {

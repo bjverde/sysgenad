@@ -48,7 +48,10 @@ class TCreateConfigDataBaseTest extends TestCase
         $this->assertStringContainsString('"user" => "usr_teste"', $output);
         $this->assertStringContainsString('"pass" => "123456"', $output);
         $this->assertStringContainsString('"type" => "mysql"', $output);
-        $this->assertStringContainsString('"slog" => "SystemSqlLogService"', $output);
+        $this->assertStringContainsString('"prep" => "1"', $output);
+        $this->assertStringContainsString('"char" => "utf8mb4"', $output);
+        $this->assertStringContainsString('"zone" => "America/Sao_Paulo"', $output);
+        $this->assertStringContainsString('// ,"slog" => "SystemSqlLogService"', $output);
     }
 
     public function testShowHandlesMissingDbmsSessionKeys()

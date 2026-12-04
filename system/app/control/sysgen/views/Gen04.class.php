@@ -42,6 +42,9 @@ class Gen04 extends TPage
             if( $tpSystem != TGeneratorHelper::TP_SYSTEM_REST ){
                 TGeneratorHelper::createFileMenu($listTables);
                 $html->add(TGeneratorHelper::showMsg(true, Message::CREATED_MENU));
+
+                TGeneratorHelper::createFilePermissionsSql($listTables);
+                $html->add(TGeneratorHelper::showMsg(true, 'SQL de permissões (app/database/permissions_sysgen.sql) criado com sucesso!'));
                 
                 $html->add(TGeneratorHelper::showMsg(true,Message::NEW_SYSTEM_OK));
                 $html->add('<a href="'.TGeneratorHelper::getUrlNewSystem().'" target="_blank">'.TGeneratorHelper::getUrlNewSystem().'</a>');
