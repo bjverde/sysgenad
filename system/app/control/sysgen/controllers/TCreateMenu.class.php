@@ -7,7 +7,7 @@
  * @license https://github.com/bjverde/sysgen/blob/master/LICENSE GPL-3.0
  * @link    https://github.com/bjverde/sysgen
  *
- * PHP Version 7.1
+ * PHP Version 8.0+
  */
 
 class TCreateMenu extends TCreateFileContent
@@ -16,6 +16,7 @@ class TCreateMenu extends TCreateFileContent
 
     public function __construct()
     {
+        parent::__construct();
         $this->setFileName('menu.xml');
         $path = TGeneratorHelper::getPathNewSystem().DS;
         $this->setFilePath($path);
@@ -31,24 +32,45 @@ class TCreateMenu extends TCreateFileContent
         return $this->listTableNames;
     }
     //--------------------------------------------------------------------------------------
+    protected function getIconByTableType($tableTypeObj)
+    {
+        if ($tableTypeObj == TableInfo::TB_TYPE_VIEW) {
+            return 'fas:eye fa-fw';
+        }
+        if ($tableTypeObj == TableInfo::TB_TYPE_PROCEDURE) {
+            return 'fas:cogs fa-fw';
+        }
+        return 'fas:table fa-fw';
+    }
+    //--------------------------------------------------------------------------------------
+    protected function formatMenuLabel($table)
+    {
+        if (TSysgenSession::getValue('EASYLABEL') === 'Y') {
+            return EasyLabel::convertLabel($table, null);
+        }
+        return $table;
+    }
+    //--------------------------------------------------------------------------------------
     /**
-     * Incluie o item de menu, conforme o tableType
+     * Inclui os itens de menu conforme o tableType (padrão adianti-menuxml).
      *
      * @param string $ESP - quantidade inicial de espaço
-     * @param string $tableTypeObj - tipo de tabela que vem do TableInfo::TB_TYPE_TABLE ou TableInfo::TB_TYPE_VIEW ou TableInfo::TB_TYPE_PROCEDURE
+     * @param string $tableTypeObj - TableInfo::TB_TYPE_TABLE | TB_TYPE_VIEW | TB_TYPE_PROCEDURE
      * @return void
      */
     public function addBasicMenuItems($ESP, $tableTypeObj)
     {
         $listTableNames = $this->listTableNames['TABLE_NAME'];
+        $icon = $this->getIconByTableType($tableTypeObj);
         foreach ($listTableNames as $key => $table) {
             $tableType = strtoupper($this->listTableNames['TABLE_TYPE'][$key]);
             if ($tableTypeObj == $tableType) {
-                $this->addLine($ESP.ESP.'<menuitem label=\''.$table.'\'>');
-                $this->addLine($ESP.ESP.ESP.'<icon>fa:book fa-fw</icon>');
-                if($tableTypeObj==TableInfo::TB_TYPE_PROCEDURE){
+                $label = $this->formatMenuLabel($table);
+                $this->addLine($ESP.ESP."<menuitem label='".$label."'>");
+                $this->addLine($ESP.ESP.ESP.'<icon>'.$icon.'</icon>');
+                if ($tableTypeObj == TableInfo::TB_TYPE_PROCEDURE) {
                     $this->addLine($ESP.ESP.ESP.'<action>'.TGeneratorHelper::toPascalCase($table).'Form</action>');
-                }else{
+                } else {
                     $this->addLine($ESP.ESP.ESP.'<action>'.TGeneratorHelper::toPascalCase($table).'FormList</action>');
                 }
                 $this->addLine($ESP.ESP.'</menuitem>');
@@ -56,58 +78,52 @@ class TCreateMenu extends TCreateFileContent
         }
     }
     //--------------------------------------------------------------------------------------
-    public function typeTableExist($tableType){
+    public function typeTableExist($tableType)
+    {
         $listTableType = $this->listTableNames['TABLE_TYPE'];
         $result = array_search($tableType, $listTableType);
-        if($result === false){
-            $result = false;
-        }else if($result === ''){
-            $result = false;
-        }else{
-            $result = true;
+        if ($result === false || $result === '') {
+            return false;
         }
-        return $result;
+        return true;
     }
     //--------------------------------------------------------------------------------------
     public function addBasicMenuCruds()
     {
         $tableType = TableInfo::TB_TYPE_TABLE;
-        $typeTableExist = $this->typeTableExist($tableType);
-        if($typeTableExist){
-            $this->addLine(ESP."<menuitem label='Cruds'>");
-            $this->addLine(ESP.ESP."<icon>fa:magic fa-fw #f0db4f</icon>");
-            $this->addLine(ESP.ESP."<menu>");
-            $this->addBasicMenuItems( ESP.ESP, $tableType );
-            $this->addLine(ESP.ESP."</menu>");
-            $this->addLine(ESP."</menuitem>");
+        if ($this->typeTableExist($tableType)) {
+            $this->addLine(ESP."<menuitem label='_t{Cruds}'>");
+            $this->addLine(ESP.ESP.'<icon>fas:folder-open fa-fw #3B82F6</icon>');
+            $this->addLine(ESP.ESP.'<menu>');
+            $this->addBasicMenuItems(ESP.ESP, $tableType);
+            $this->addLine(ESP.ESP.'</menu>');
+            $this->addLine(ESP.'</menuitem>');
         }
     }
     //--------------------------------------------------------------------------------------
     public function addBasicMenuViews()
     {
         $tableType = TableInfo::TB_TYPE_VIEW;
-        $typeTableExist = $this->typeTableExist($tableType);
-        if($typeTableExist){
-            $this->addLine(ESP."<menuitem label='Views'>");
-            $this->addLine(ESP.ESP."<icon>fa:magic fa-fw #f0db4f</icon>");
-            $this->addLine(ESP.ESP."<menu>");
-            $this->addBasicMenuItems( ESP.ESP, $tableType );
-            $this->addLine(ESP.ESP."</menu>");
-            $this->addLine(ESP."</menuitem>");
+        if ($this->typeTableExist($tableType)) {
+            $this->addLine(ESP."<menuitem label='_t{Views}'>");
+            $this->addLine(ESP.ESP.'<icon>fas:eye fa-fw #10B981</icon>');
+            $this->addLine(ESP.ESP.'<menu>');
+            $this->addBasicMenuItems(ESP.ESP, $tableType);
+            $this->addLine(ESP.ESP.'</menu>');
+            $this->addLine(ESP.'</menuitem>');
         }
     }
     //--------------------------------------------------------------------------------------
     public function addBasicMenuProcedure()
     {
         $tableType = TableInfo::TB_TYPE_PROCEDURE;
-        $typeTableExist = $this->typeTableExist($tableType);
-        if($typeTableExist){
-            $this->addLine(ESP."<menuitem label='Procedure'>");
-            $this->addLine(ESP.ESP."<icon>fa:magic fa-fw #f0db4f</icon>");
-            $this->addLine(ESP.ESP."<menu>");
-            $this->addBasicMenuItems( ESP.ESP, $tableType );
-            $this->addLine(ESP.ESP."</menu>");
-            $this->addLine(ESP."</menuitem>");
+        if ($this->typeTableExist($tableType)) {
+            $this->addLine(ESP."<menuitem label='_t{Procedures}'>");
+            $this->addLine(ESP.ESP.'<icon>fas:cogs fa-fw #F59E0B</icon>');
+            $this->addLine(ESP.ESP.'<menu>');
+            $this->addBasicMenuItems(ESP.ESP, $tableType);
+            $this->addLine(ESP.ESP.'</menu>');
+            $this->addLine(ESP.'</menuitem>');
         }
     }
     //--------------------------------------------------------------------------------------

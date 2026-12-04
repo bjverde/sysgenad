@@ -190,4 +190,26 @@ class TCreateMenuTest extends TestCase
         $size = CountHelper::count($resultArray);
         $this->assertEquals($expected, $size);
     }
+
+    public function testShowUsesFontAwesome6I18nAndPascalCaseActions()
+    {
+        TSysgenSession::setValue('EASYLABEL', 'N');
+        $listTables = [
+            'TABLE_NAME' => ['tipo_cliente', 'vw_resumo', 'sp_calculo'],
+            'TABLE_TYPE' => [TableInfo::TB_TYPE_TABLE, TableInfo::TB_TYPE_VIEW, TableInfo::TB_TYPE_PROCEDURE],
+        ];
+        $this->createMenu->setListTableNames($listTables);
+        $output = $this->createMenu->show(false);
+
+        $this->assertStringContainsString("label='_t{Cruds}'", $output);
+        $this->assertStringContainsString("label='_t{Views}'", $output);
+        $this->assertStringContainsString("label='_t{Procedures}'", $output);
+        $this->assertStringContainsString('<icon>fas:table fa-fw</icon>', $output);
+        $this->assertStringContainsString('<icon>fas:eye fa-fw</icon>', $output);
+        $this->assertStringContainsString('<icon>fas:cogs fa-fw</icon>', $output);
+        $this->assertStringContainsString('<action>TipoClienteFormList</action>', $output);
+        $this->assertStringContainsString('<action>VwResumoFormList</action>', $output);
+        $this->assertStringContainsString('<action>SpCalculoForm</action>', $output);
+        $this->assertStringNotContainsString('<icon>fa:', $output);
+    }
 }

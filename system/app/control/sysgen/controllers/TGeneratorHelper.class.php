@@ -187,11 +187,12 @@ class TGeneratorHelper
 
     public static function createApiIndexAndRouter($listTable)
     {
-        $file = new CreateApiIndex();
-        $file->saveFile();
-        
-        $file = new CreateApiRoutesCall($listTable);
-        $file->saveFile();
+        $pathFolder = self::getPathNewSystem().DS.'app'.DS.'service';
+        if (!is_dir($pathFolder)) {
+            mkdir($pathFolder, 0777, true);
+        }
+        $htaccessContent = TCreateRestService::buildHtaccessRestBlock($listTable);
+        file_put_contents($pathFolder.DS.'rest-routes.htaccess', $htaccessContent);
     }
     
     public static function createFileMenu($listTable)
@@ -414,13 +415,12 @@ class TGeneratorHelper
 
     public static function createFilesControllesAndRoutesAPI($tableName, $listColumnsProperties, $tableSchema, $tableType)
     {
-        $pathFolder= self::getPathNewSystem().DS.'api'.DS.'api_controllers';
-        $generator = new CreateApiControllesFiles($pathFolder,$tableName, $listColumnsProperties, $tableType);
+        $pathFolder = self::getPathNewSystem().DS.'app'.DS.'service';
+        if (!is_dir($pathFolder)) {
+            mkdir($pathFolder, 0777, true);
+        }
+        $generator = new TCreateRestService($pathFolder, $tableName, $listColumnsProperties);
         $generator->saveFile();
-
-        //$pathFolder= self::getPathNewSystem().DS.'api'.DS.'routes';
-        //$generator = new CreateApiRoutesFiles($pathFolder,$tableName, $listColumnsProperties, $tableType);
-        //$generator->saveFile();
     }
     
     public static function isLegacyDaoVoMode()
