@@ -4,7 +4,7 @@ return [
         'timezone' => 'America/Sao_Paulo',
         'language' => 'pt',
         'application' => 'SysGenAd',
-        'title' => 'Adianti Fork Framework',
+        'title' => 'SysGenAd - Scaffold Generator System with Adianti',
         'theme' => 'adminbs5_v8',
         'debug' => '1',
         'strict_request' => '0'
@@ -24,7 +24,7 @@ return [
     ],
     'system' =>  [
         'system_version' => ' 0.9.1',
-        'system_name_sub' => 'Fork do Adianti FrameWork',
+        'system_name_sub' => 'write less, do more. But "Talk is Cheap. Show me the Code"!',
         'adianti_min_version' => '8.7.0',
         'formdin_min_version' => '5.15.2',
     ],
