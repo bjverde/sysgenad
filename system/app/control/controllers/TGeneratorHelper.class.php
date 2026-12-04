@@ -28,7 +28,7 @@ class TGeneratorHelper
     public static function getGenSystemAcronym()
     {
         $genSystemAcronym = TSysgenSession::getValue(TGeneratorHelper::GEN_SYSTEM_ACRONYM);
-        $genSystemAcronym = strtolower ( $genSystemAcronym );
+        $genSystemAcronym = strtolower((string) $genSystemAcronym);
         return $genSystemAcronym;
     }
     public static function testar($extensao, $html)
@@ -136,11 +136,13 @@ class TGeneratorHelper
     
     public static function validateFolderName($nome)
     {
-        $nome=StringHelper::strtolower_utf8($nome);
-        $is_string = is_string($nome);
-        $strlen    = strlen($nome) > 50;
-        $preg      = preg_match('/^(([a-z]|[0-9]|_)+|)$/', $nome, $matches);
-        if (!$is_string || $strlen || !$preg) {
+        if (!is_string($nome)) {
+            throw new DomainException(Message::SYSTEM_ACRONYM_INVALID);
+        }
+        $nome   = StringHelper::strtolower_utf8($nome);
+        $strlen = strlen($nome) > 50;
+        $preg   = preg_match('/^(([a-z]|[0-9]|_)+|)$/', $nome, $matches);
+        if ($strlen || !$preg) {
             throw new DomainException(Message::SYSTEM_ACRONYM_INVALID);
         }
     }
@@ -207,13 +209,13 @@ class TGeneratorHelper
     public static function getTDAOConect($tableName, $schema)
     {
         $DBMS = TSession::getValue('DBMS');
-        $dbType   = $DBMS['TYPE'];
-        $user     = $DBMS['USER'];
-        $password = $DBMS['PASSWORD'];
-        $dataBase = $DBMS['DATABASE'];
-        $host     = $DBMS['HOST'];
-        $port     = $DBMS['PORT'];
-        $schema   = is_null($schema)?$DBMS['SCHEMA']:$schema;
+        $dbType   = $DBMS['TYPE'] ?? null;
+        $user     = $DBMS['USER'] ?? null;
+        $password = $DBMS['PASSWORD'] ?? null;
+        $dataBase = $DBMS['DATABASE'] ?? null;
+        $host     = $DBMS['HOST'] ?? null;
+        $port     = $DBMS['PORT'] ?? null;
+        $schema   = is_null($schema) ? ($DBMS['SCHEMA'] ?? null) : $schema;
         
         $dao = new TFormDinDaoDbms($tableName, $dbType, $user, $password, $dataBase, $host, $port, $schema);
         return $dao;
@@ -230,8 +232,10 @@ class TGeneratorHelper
             if (!is_array($listAllTables)) {
                 throw new InvalidArgumentException(Message::ERRO_LIST_TABLE_NOT_ARRAY);
             }
-            foreach ($listAllTables['TABLE_NAME'] as $key => $value) {
-                $listAllTables['idSelected'][] = $listAllTables['TABLE_SCHEMA'][$key].$value.$listAllTables['COLUMN_QTD'][$key].$listAllTables['TABLE_TYPE'][$key];
+            if (!empty($listAllTables['TABLE_NAME']) && is_array($listAllTables['TABLE_NAME'])) {
+                foreach ($listAllTables['TABLE_NAME'] as $key => $value) {
+                    $listAllTables['idSelected'][] = ($listAllTables['TABLE_SCHEMA'][$key] ?? '').$value.($listAllTables['COLUMN_QTD'][$key] ?? '').($listAllTables['TABLE_TYPE'][$key] ?? '');
+                }
             }
             $_SESSION[APPLICATION_NAME][TableInfo::LIST_TABLES_DB] = $listAllTables;
         }
@@ -241,7 +245,7 @@ class TGeneratorHelper
     public static function getConfigGridSqlServer($DBMS)
     {
         $sessionDBMS = TSysgenSession::getValue('DBMS');
-        $dbversion = $sessionDBMS['VERSION'];
+        $dbversion = is_array($sessionDBMS) ? ($sessionDBMS['VERSION'] ?? null) : null;
         $TPGRID = FormDinHelper::GRID_SQL_PAGINATION;
         $withVersion = TableInfo::getDbmsWithVersion($DBMS);
         if( ($dbversion == TableInfo::DBMS_VERSION_SQLSERVER_2012_LT) && $withVersion ){
@@ -252,7 +256,7 @@ class TGeneratorHelper
     
     public static function getConfigGridMySql($DBMS)
     {
-        $dbversion = $_SESSION[APPLICATION_NAME]['DBMS']['VERSION'];
+        $dbversion = $_SESSION[APPLICATION_NAME]['DBMS']['VERSION'] ?? null;
         $TPGRID = FormDinHelper::GRID_SQL_PAGINATION;
         $withVersion = TableInfo::getDbmsWithVersion($DBMS);
         if( ($dbversion == TableInfo::DBMS_VERSION_MYSQL_8_LT) && $withVersion ){
@@ -263,7 +267,7 @@ class TGeneratorHelper
     
     public static function getConfigGridPostgresql($DBMS)
     {
-        $dbversion = $_SESSION[APPLICATION_NAME]['DBMS']['VERSION'];
+        $dbversion = $_SESSION[APPLICATION_NAME]['DBMS']['VERSION'] ?? null;
         $TPGRID = FormDinHelper::GRID_SQL_PAGINATION;
         $withVersion = TableInfo::getDbmsWithVersion($DBMS);        
         if( ($dbversion == TableInfo::DBMS_VERSION_POSTGRES_95_LT) && $withVersion ){
@@ -275,7 +279,7 @@ class TGeneratorHelper
     private static function getConfigByDBMS()
     {
         $DBMS      = TSysgenSession::getValue('DBMS');
-        $DBMS_TYPE = $DBMS['TYPE'];
+        $DBMS_TYPE = is_array($DBMS) ? ($DBMS['TYPE'] ?? null) : null;
         switch ($DBMS_TYPE) {
             case TFormDinPdoConnection::DBMS_MYSQL:
                 $SCHEMA = false;
@@ -439,11 +443,15 @@ class TGeneratorHelper
         $listTablesAll   = TGeneratorHelper::loadTablesFromDatabase();
         $idTableSelected = TSysgenSession::getValue('idTableSelected');
         $listTablesSelected = array();
-        foreach ($idTableSelected as $id) {
-            $keyTable = array_search($id, $listTablesAll['idSelected']);
-            $listTablesSelected['TABLE_SCHEMA'][] = $listTablesAll['TABLE_SCHEMA'][$keyTable];
-            $listTablesSelected['TABLE_NAME'][]   = $listTablesAll['TABLE_NAME'][$keyTable];
-            $listTablesSelected['TABLE_TYPE'][]   = $listTablesAll['TABLE_TYPE'][$keyTable];
+        if (is_array($idTableSelected)) {
+            foreach ($idTableSelected as $id) {
+                $keyTable = array_search($id, $listTablesAll['idSelected'] ?? []);
+                if ($keyTable !== false) {
+                    $listTablesSelected['TABLE_SCHEMA'][] = $listTablesAll['TABLE_SCHEMA'][$keyTable] ?? null;
+                    $listTablesSelected['TABLE_NAME'][]   = $listTablesAll['TABLE_NAME'][$keyTable] ?? null;
+                    $listTablesSelected['TABLE_TYPE'][]   = $listTablesAll['TABLE_TYPE'][$keyTable] ?? null;
+                }
+            }
         }
         return $listTablesSelected;
     }
@@ -463,8 +471,8 @@ class TGeneratorHelper
             }else{
                 $listKeyTip = array();
                 foreach ($listKey as $key) {
-                    //$listKeyTip[$key]=$listFieldsTablePDO[$keyColumnName]['KEY_TYPE'];
-                    $keyTip=$listFieldsTablePDO[$keyColumnName]['KEY_TYPE'];
+                    //$listKeyTip[$key]=$listFieldsTablePDO[$key]['KEY_TYPE'];
+                    $keyTip=$listFieldsTablePDO[$key]['KEY_TYPE'] ?? null;
                 }
             }
         }
@@ -477,16 +485,18 @@ class TGeneratorHelper
         TSysgenSession::setValue('FieldsTableSelected', null);
         $FieldsTableSelected = null;
         $listTables = TGeneratorHelper::loadTablesSelected();
-        foreach ($listTables['TABLE_NAME'] as $key => $table) {
-            $tableSchema = $listTables['TABLE_SCHEMA'][$key];
-            $tableType   = $listTables['TABLE_TYPE'][$key];
-            $dao = TGeneratorHelper::getTDAOConect($table, $tableSchema);
-            if($tableType == TableInfo::TB_TYPE_PROCEDURE){
-                $listFieldsTable = $dao->loadFieldsOneStoredProcedureFromDatabase();
-            }else{
-                $listFieldsTable = $dao->loadFieldsOneTableFromDatabase();
+        if (!empty($listTables['TABLE_NAME']) && is_array($listTables['TABLE_NAME'])) {
+            foreach ($listTables['TABLE_NAME'] as $key => $table) {
+                $tableSchema = $listTables['TABLE_SCHEMA'][$key];
+                $tableType   = $listTables['TABLE_TYPE'][$key];
+                $dao = TGeneratorHelper::getTDAOConect($table, $tableSchema);
+                if($tableType == TableInfo::TB_TYPE_PROCEDURE){
+                    $listFieldsTable = $dao->loadFieldsOneStoredProcedureFromDatabase();
+                }else{
+                    $listFieldsTable = $dao->loadFieldsOneTableFromDatabase();
+                }
+                $FieldsTableSelected[] = $listFieldsTable;
             }
-            $FieldsTableSelected[] = $listFieldsTable;
         }
         TSysgenSession::setValue('FieldsTableSelected', $FieldsTableSelected);
         return $FieldsTableSelected;
@@ -500,14 +510,16 @@ class TGeneratorHelper
         }else{
             $listFieldsTable = $dao->loadFieldsOneTableFromDatabase();
         }
-        foreach ($listFieldsTable['DATA_TYPE'] as $key => $dataType) {
-            $DBMS = TSysgenSession::getValue('DBMS');
-            $formDinType = TCreateForm::convertDataType2FormDinType($dataType,$DBMS['TYPE']);
-            $listFieldsTable[TCreateForm::FORMDIN_TYPE_COLUMN_NAME][$key] = $formDinType;
-            
-            if( TSysgenSession::getValue(TableInfo::TP_SYSTEM) != self::TP_SYSTEM_REST ){
-                $fkTypeScreenReferenced = self::getFKTypeScreenReferencedSelected($table, $tableSchema, $listFieldsTable, $key);
-                $listFieldsTable[TableInfo::FK_TYPE_SCREEN_REFERENCED][$key] = $fkTypeScreenReferenced;
+        if (!empty($listFieldsTable['DATA_TYPE']) && is_array($listFieldsTable['DATA_TYPE'])) {
+            foreach ($listFieldsTable['DATA_TYPE'] as $key => $dataType) {
+                $DBMS = TSysgenSession::getValue('DBMS');
+                $formDinType = TCreateForm::convertDataType2FormDinType($dataType,$DBMS['TYPE'] ?? null);
+                $listFieldsTable[TCreateForm::FORMDIN_TYPE_COLUMN_NAME][$key] = $formDinType;
+                
+                if( TSysgenSession::getValue(TableInfo::TP_SYSTEM) != self::TP_SYSTEM_REST ){
+                    $fkTypeScreenReferenced = self::getFKTypeScreenReferencedSelected($table, $tableSchema, $listFieldsTable, $key);
+                    $listFieldsTable[TableInfo::FK_TYPE_SCREEN_REFERENCED][$key] = $fkTypeScreenReferenced;
+                }
             }
         }
         return $listFieldsTable;
@@ -520,9 +532,13 @@ class TGeneratorHelper
             $columnNameTarget = $listFieldsTable[TableInfo::COLUMN_NAME][$key];
             $idColumnTarger = $tableSchema.$table.$columnNameTarget;
             $FkFieldsTableSelected = TSysgenSession::getValue(TableInfo::FK_FIELDS_TABLE_SELECTED);
-            $listIdColumns = $FkFieldsTableSelected[TableInfo::ID_COLUMN_FK_SRSELECTED];
-            $keyFkTypeScreenReferencedSelected = array_search($idColumnTarger, $listIdColumns);
-            $fkTypeScreenReferenced = $FkFieldsTableSelected[TableInfo::FK_TYPE_SCREEN_REFERENCED][$keyFkTypeScreenReferencedSelected];
+            if (is_array($FkFieldsTableSelected) && !empty($FkFieldsTableSelected[TableInfo::ID_COLUMN_FK_SRSELECTED])) {
+                $listIdColumns = $FkFieldsTableSelected[TableInfo::ID_COLUMN_FK_SRSELECTED];
+                $keyFkTypeScreenReferencedSelected = array_search($idColumnTarger, $listIdColumns);
+                if ($keyFkTypeScreenReferencedSelected !== false) {
+                    $fkTypeScreenReferenced = $FkFieldsTableSelected[TableInfo::FK_TYPE_SCREEN_REFERENCED][$keyFkTypeScreenReferencedSelected] ?? null;
+                }
+            }
         }
         return $fkTypeScreenReferenced;
     }
@@ -551,26 +567,30 @@ class TGeneratorHelper
         $FkFieldsTableSelected = null;
         $FieldsTableSelected   = self::loadFieldsTablesSelected();
         $ID_LINE = 1;
-        foreach ($FieldsTableSelected as $key => $table) {
-            $KEY_TYPE = ArrayHelper::get($FieldsTableSelected[$key], 'KEY_TYPE');
-            $KEY_FK = ArrayHelper::array_keys2($KEY_TYPE, 'FOREIGN KEY');
-            foreach ($KEY_FK as $keyFieldFkTable) {
-                $refTable  = $FieldsTableSelected[$key]['REFERENCED_TABLE_NAME'][$keyFieldFkTable];
-                $refColumn = $FieldsTableSelected[$key]['REFERENCED_COLUMN_NAME'][$keyFieldFkTable];
-                
-                $FkFieldsTableSelected['ID_LINE'][]= $ID_LINE;
-                $ID_LINE = $ID_LINE + 1;
-                $FkFieldsTableSelected[TableInfo::TABLE_SCHEMA][]= $FieldsTableSelected[$key][TableInfo::TABLE_SCHEMA][$keyFieldFkTable];
-                $FkFieldsTableSelected[TableInfo::TABLE_NAME][]  = $FieldsTableSelected[$key][TableInfo::TABLE_NAME][$keyFieldFkTable];
-                $FkFieldsTableSelected[TableInfo::COLUMN_NAME][] = $FieldsTableSelected[$key][TableInfo::COLUMN_NAME][$keyFieldFkTable];
-                $FkFieldsTableSelected[TableInfo::DATA_TYPE][]   = $FieldsTableSelected[$key][TableInfo::DATA_TYPE][$keyFieldFkTable];
-                $FkFieldsTableSelected['REFERENCED_TABLE_NAME'][]  = $refTable;
-                $FkFieldsTableSelected['REFERENCED_COLUMN_NAME'][] = $refColumn;
-                //$FkFieldsTableSelected['FK_TYPE_SCREEN_REFERENCED'][] = self::getFKTypeScreenReferenced($refTable,$refColumn);
-                $FkFieldsTableSelected[TableInfo::ID_COLUMN_FK_SRSELECTED][] = $FieldsTableSelected[$key][TableInfo::TABLE_SCHEMA][$keyFieldFkTable]
-                                                                              .$FieldsTableSelected[$key][TableInfo::TABLE_NAME][$keyFieldFkTable]
-                                                                              .$FieldsTableSelected[$key][TableInfo::COLUMN_NAME][$keyFieldFkTable];
-                $FkFieldsTableSelected[TableInfo::FK_TYPE_SCREEN_REFERENCED][] = null;
+        if (is_array($FieldsTableSelected)) {
+            foreach ($FieldsTableSelected as $key => $table) {
+                $KEY_TYPE = ArrayHelper::get($FieldsTableSelected[$key], 'KEY_TYPE');
+                $KEY_FK = ArrayHelper::array_keys2($KEY_TYPE, 'FOREIGN KEY');
+                if (is_array($KEY_FK)) {
+                    foreach ($KEY_FK as $keyFieldFkTable) {
+                        $refTable  = $FieldsTableSelected[$key]['REFERENCED_TABLE_NAME'][$keyFieldFkTable] ?? null;
+                        $refColumn = $FieldsTableSelected[$key]['REFERENCED_COLUMN_NAME'][$keyFieldFkTable] ?? null;
+                        
+                        $FkFieldsTableSelected['ID_LINE'][]= $ID_LINE;
+                        $ID_LINE = $ID_LINE + 1;
+                        $FkFieldsTableSelected[TableInfo::TABLE_SCHEMA][]= $FieldsTableSelected[$key][TableInfo::TABLE_SCHEMA][$keyFieldFkTable] ?? null;
+                        $FkFieldsTableSelected[TableInfo::TABLE_NAME][]  = $FieldsTableSelected[$key][TableInfo::TABLE_NAME][$keyFieldFkTable] ?? null;
+                        $FkFieldsTableSelected[TableInfo::COLUMN_NAME][] = $FieldsTableSelected[$key][TableInfo::COLUMN_NAME][$keyFieldFkTable] ?? null;
+                        $FkFieldsTableSelected[TableInfo::DATA_TYPE][]   = $FieldsTableSelected[$key][TableInfo::DATA_TYPE][$keyFieldFkTable] ?? null;
+                        $FkFieldsTableSelected['REFERENCED_TABLE_NAME'][]  = $refTable;
+                        $FkFieldsTableSelected['REFERENCED_COLUMN_NAME'][] = $refColumn;
+                        //$FkFieldsTableSelected['FK_TYPE_SCREEN_REFERENCED'][] = self::getFKTypeScreenReferenced($refTable,$refColumn);
+                        $FkFieldsTableSelected[TableInfo::ID_COLUMN_FK_SRSELECTED][] = ($FieldsTableSelected[$key][TableInfo::TABLE_SCHEMA][$keyFieldFkTable] ?? '')
+                                                                                      .($FieldsTableSelected[$key][TableInfo::TABLE_NAME][$keyFieldFkTable] ?? '')
+                                                                                      .($FieldsTableSelected[$key][TableInfo::COLUMN_NAME][$keyFieldFkTable] ?? '');
+                        $FkFieldsTableSelected[TableInfo::FK_TYPE_SCREEN_REFERENCED][] = null;
+                    }
+                }
             }
         }
         TSysgenSession::setValue(TableInfo::FK_FIELDS_TABLE_SELECTED,$FkFieldsTableSelected);

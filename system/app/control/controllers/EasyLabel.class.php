@@ -139,6 +139,7 @@ class EasyLabel
     //--------------------------------------------------------------------------------------
     public static function convertLabel($stringLabel,$typeField)
     {
+        $stringLabel = (string) $stringLabel;
         $useEasyLabe = TSysgenSession::getValue('EASYLABEL');
         if($useEasyLabe == 'Y'){
             $stringLabel = StringHelper::strtoupper_utf8($stringLabel);

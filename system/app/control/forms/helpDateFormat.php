@@ -1,6 +1,9 @@
 <?php
 class helpDateFormat extends TPage
 {
+    protected $form;
+    protected $html;
+    protected $adianti_target_container;
 
     // trait com onReload, onSearch, onDelete...
     use Adianti\Base\AdiantiStandardListTrait;

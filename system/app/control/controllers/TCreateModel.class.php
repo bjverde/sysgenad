@@ -148,7 +148,7 @@ class TCreateModel extends TCreateFileContent
     {
         $result = null;
         if (ArrayHelper::has(TCreateForm::FORMDIN_TYPE_COLUMN_NAME, $this->listColumnsProperties)) {
-            $result = strtoupper($this->listColumnsProperties[TCreateForm::FORMDIN_TYPE_COLUMN_NAME][$key]);
+            $result = strtoupper((string) $this->listColumnsProperties[TCreateForm::FORMDIN_TYPE_COLUMN_NAME][$key]);
         }
         return $result;
     }
@@ -169,7 +169,7 @@ class TCreateModel extends TCreateFileContent
         $this->addLine('class '.$this->getTableName().' extends TRecord');
         $this->addLine('{');
         $this->addLine(ESP.'const TABLENAME = \''.$this->getTableName().'\';');
-        $this->addLine(ESP.'const PRIMARYKEY= \''.strtoupper($this->keyColumnName).'\';');
+        $this->addLine(ESP.'const PRIMARYKEY= \''.strtoupper((string) $this->keyColumnName).'\';');
         $this->addLine(ESP.'const IDPOLICY  = \'serial\'; //{max, serial}');
         $this->addBlankLine();
         $this->addLine(ESP.'public function __construct($id = NULL, $callObjectLoad = TRUE)');
@@ -204,7 +204,7 @@ class TCreateModel extends TCreateFileContent
     //--------------------------------------------------------------------------------------
     public function removeUnderline($txt)
     {
-        $len = strlen($txt);
+        $len = strlen((string) $txt);
         for ($i = $len-1; $i >= 0; $i--) {
             if ($txt[$i] === '_') {
                 $len--;

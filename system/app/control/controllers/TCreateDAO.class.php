@@ -348,7 +348,7 @@ class TCreateDAO extends TCreateFileContent
         $this->addLine(ESP.' * @param string $repositoryName - 02: nome de classe');
         $this->addLine(ESP.' * @return array Adianti');
         $this->addLine(ESP.' */');
-        $this->addLine(ESP.'public function selectByTCriteria( TCriteria $criteria=null )');
+        $this->addLine(ESP.'public function selectByTCriteria( ?TCriteria $criteria = null )');
         $this->addLine(ESP.'{');
         $this->addLine(ESP.ESP.'$result = $this->tpdo->selectByTCriteria($criteria,$this->repositoryName);');
         $this->addLine(ESP.ESP.'return $result;');
@@ -367,7 +367,7 @@ class TCreateDAO extends TCreateFileContent
         $this->addLine(ESP.' * @param string $repositoryName - 02: nome de classe');
         $this->addLine(ESP.' * @return array Adianti');
         $this->addLine(ESP.' */');
-        $this->addLine(ESP.'public function selectByTCriteriaCount( TCriteria $criteria=null )');
+        $this->addLine(ESP.'public function selectByTCriteriaCount( ?TCriteria $criteria = null )');
         $this->addLine(ESP.'{');
         $this->addLine(ESP.ESP.'$result = $this->tpdo->selectByTCriteriaCount($criteria,$this->repositoryName);');
         $this->addLine(ESP.ESP.'return $result;');

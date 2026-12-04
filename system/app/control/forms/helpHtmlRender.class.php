@@ -86,7 +86,7 @@ class helpHtmlRender extends TPage
         //$data = $this->form->getData();
         //FormDinHelper::debug($data,'getFormTitle');
         $result = 'app/resources/sysgen_easylabel_pt-br.html';
-        //$html = TSession::getValue('HELP_HTML');
+        $html = TSession::getValue('HELP_HTML');
         if ($html == self::HTML_EASY) {
             $result = 'app/resources/sysgen_easylabel_pt-br.html';
         }elseif($html == self::HTML_DATE_FORMAT){

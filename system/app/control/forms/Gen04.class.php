@@ -49,7 +49,8 @@ class Gen04 extends TPage
             }
 
 
-            foreach ($listTables['TABLE_NAME'] as $key=>$table){
+            if (!empty($listTables['TABLE_NAME']) && is_array($listTables['TABLE_NAME'])) {
+                foreach ($listTables['TABLE_NAME'] as $key=>$table){
                 $tableSchema = $listTables['TABLE_SCHEMA'][$key];
                 $tableType   = $listTables['TABLE_TYPE'][$key];
                 $listFieldsTable = TGeneratorHelper::loadFieldsTablesSelectedWithFormDin($table,$tableType,$tableSchema);
@@ -74,6 +75,7 @@ class Gen04 extends TPage
                 $panelGrid = $grid->getPanelGroupGrid();
                 $this->form->addContent([$panelGrid]);
                 */
+            }
             }
 
 

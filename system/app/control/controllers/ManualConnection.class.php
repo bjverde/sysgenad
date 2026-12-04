@@ -19,14 +19,14 @@ class ManualConnection
     public static function transFormParam($db)
     {   
         $paramConnect = array();
-        $paramConnect['host'] = $db['HOST'];
-        $paramConnect['port'] = $db['PORT'];
-        $paramConnect['name'] = $db['DATABASE'];
-        $paramConnect['user'] = $db['USER'];
-        $paramConnect['pass'] = $db['PASSWORD'];
-        $paramConnect['type'] = $db['TYPE'];
-        $paramConnect['prep'] = $db['PREP'];
-        $paramConnect['file'] = $db['DATABASE'];
+        $paramConnect['host'] = $db['HOST'] ?? null;
+        $paramConnect['port'] = $db['PORT'] ?? null;
+        $paramConnect['name'] = $db['DATABASE'] ?? null;
+        $paramConnect['user'] = $db['USER'] ?? null;
+        $paramConnect['pass'] = $db['PASSWORD'] ?? null;
+        $paramConnect['type'] = $db['TYPE'] ?? null;
+        $paramConnect['prep'] = $db['PREP'] ?? null;
+        $paramConnect['file'] = $db['DATABASE'] ?? null;
         return $paramConnect;
     }
     

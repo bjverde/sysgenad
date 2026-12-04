@@ -122,16 +122,18 @@ class Gen03 extends TPage
         $listFkFieldsTableSelected = TGeneratorHelper::listFKFieldsTablesSelected();
         $listFkFieldsTableSelected = ArrayHelper::convertArrayFormDin2Adianti($listFkFieldsTableSelected);
 
-        foreach( $listFkFieldsTableSelected as $idRow => $ObjRow ) {
-            // add an regular object to the datagrid
-            $item = new StdClass;
-            $item->TABLE_SCHEMA   = $ObjRow->TABLE_SCHEMA;
-            $item->TABLE_NAME     = $ObjRow->TABLE_NAME;
-            $item->COLUMN_NAME    = $ObjRow->COLUMN_NAME;
-            $item->DATA_TYPE      = $ObjRow->DATA_TYPE;
-            $item->REFERENCED_TABLE_NAME      = $ObjRow->REFERENCED_TABLE_NAME;
-            $item->REFERENCED_COLUMN_NAME     = $ObjRow->REFERENCED_COLUMN_NAME;
-            $this->datagrid->addItem($item);
+        if (is_array($listFkFieldsTableSelected)) {
+            foreach( $listFkFieldsTableSelected as $idRow => $ObjRow ) {
+                // add an regular object to the datagrid
+                $item = new StdClass;
+                $item->TABLE_SCHEMA   = $ObjRow->TABLE_SCHEMA;
+                $item->TABLE_NAME     = $ObjRow->TABLE_NAME;
+                $item->COLUMN_NAME    = $ObjRow->COLUMN_NAME;
+                $item->DATA_TYPE      = $ObjRow->DATA_TYPE;
+                $item->REFERENCED_TABLE_NAME      = $ObjRow->REFERENCED_TABLE_NAME;
+                $item->REFERENCED_COLUMN_NAME     = $ObjRow->REFERENCED_COLUMN_NAME;
+                $this->datagrid->addItem($item);
+            }
         }
     }
 

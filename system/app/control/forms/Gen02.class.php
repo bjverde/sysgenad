@@ -98,7 +98,7 @@ class Gen02 extends TPage
         try {
             $data = $this->form->getData(); // optional parameter: active record class                            
             //FormDinHelper::debug($data,'$data');
-            $listTableSelected = $data->gd;
+            $listTableSelected = $data->gd ?? null;
             if( CountHelper::count($listTableSelected) == 0 ){
                 new TMessage('error', Message::WARNING_NO_TABLE);
             } else {

@@ -229,7 +229,7 @@ class TCreateFormGeneric extends TCreateFileContent
      **/
     public static function convertDataType2FormDinType($dataType,$DBMS_TYPE=null)
     {
-        $dataType = strtoupper($dataType);
+        $dataType = strtoupper((string) $dataType);
         $result = 'TEXT';
         switch ($dataType) {
             case 'DATETIME':
@@ -281,7 +281,7 @@ class TCreateFormGeneric extends TCreateFileContent
         if (ArrayHelper::has('REQUIRED', $this->listColumnsProperties)) {
             $result = $this->listColumnsProperties['REQUIRED'][$key];
         }
-        return strtolower($result);
+        return strtolower((string) $result);
     }
     //--------------------------------------------------------------------------------------
     protected function getColumnsPropertieDataType($key)
@@ -289,7 +289,7 @@ class TCreateFormGeneric extends TCreateFileContent
         $result = null;
         if (ArrayHelper::has('DATA_TYPE', $this->listColumnsProperties)) {
             //$result = strtolower($this->listColumnsProperties['DATA_TYPE'][$key]);
-            $result = strtoupper($this->listColumnsProperties['DATA_TYPE'][$key]);
+            $result = strtoupper((string) $this->listColumnsProperties['DATA_TYPE'][$key]);
         }
         return $result;
     }
@@ -298,7 +298,7 @@ class TCreateFormGeneric extends TCreateFileContent
     {
         $result = null;
         if (ArrayHelper::has(self::FORMDIN_TYPE_COLUMN_NAME, $this->listColumnsProperties)) {
-            $result = strtoupper($this->listColumnsProperties[self::FORMDIN_TYPE_COLUMN_NAME][$key]);
+            $result = strtoupper((string) $this->listColumnsProperties[self::FORMDIN_TYPE_COLUMN_NAME][$key]);
         }
         return $result;
     }

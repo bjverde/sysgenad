@@ -19,7 +19,7 @@ class Gen01 extends TPage
         try
         {   
             $DBMS = TSession::getValue('DBMS');
-            $DBMS_TYPE  = $DBMS['TYPE'];
+            $DBMS_TYPE  = is_array($DBMS) ? ($DBMS['TYPE'] ?? null) : null;
 
             TPage::include_css('app/resources/sysgen.css');
 
@@ -139,13 +139,13 @@ class Gen01 extends TPage
             $connectOK = ManualConnection::testConnection($param);
 
             if ($connectOK instanceof PDO) {
-                $_SESSION[APPLICATION_NAME]['DBMS']['USER']     = $param['USER'];
-                $_SESSION[APPLICATION_NAME]['DBMS']['PASSWORD'] = $param['PASSWORD'];
-                $_SESSION[APPLICATION_NAME]['DBMS']['DATABASE'] = $param['DATABASE'];
-                $_SESSION[APPLICATION_NAME]['DBMS']['HOST']     = $param['HOST'];
-                $_SESSION[APPLICATION_NAME]['DBMS']['PORT']     = $param['PORT'];
-                $_SESSION[APPLICATION_NAME]['DBMS']['SCHEMA']   = $param['SCHEMA'];
-                $_SESSION[APPLICATION_NAME]['DBMS']['VERSION']  = $param['VERSION'];
+                $_SESSION[APPLICATION_NAME]['DBMS']['USER']     = $param['USER'] ?? null;
+                $_SESSION[APPLICATION_NAME]['DBMS']['PASSWORD'] = $param['PASSWORD'] ?? null;
+                $_SESSION[APPLICATION_NAME]['DBMS']['DATABASE'] = $param['DATABASE'] ?? null;
+                $_SESSION[APPLICATION_NAME]['DBMS']['HOST']     = $param['HOST'] ?? null;
+                $_SESSION[APPLICATION_NAME]['DBMS']['PORT']     = $param['PORT'] ?? null;
+                $_SESSION[APPLICATION_NAME]['DBMS']['SCHEMA']   = $param['SCHEMA'] ?? null;
+                $_SESSION[APPLICATION_NAME]['DBMS']['VERSION']  = $param['VERSION'] ?? null;
 
                 //MSG depois do loadPage para evitar o carregando 2x
                 $text[] = Message::MSG_TEST_CONNECT;
@@ -168,14 +168,14 @@ class Gen01 extends TPage
         
         // monta um objeto para enviar dados após o post
         $obj = new StdClass;
-        $obj->TYPE = $data['TYPE'];
-        $obj->USER = $data['USER'];
-        $obj->PASSWORD = $data['PASSWORD'];
-        $obj->DATABASE = $data['DATABASE'];
-        $obj->HOST = $data['HOST'];
-        $obj->PORT = $data['PORT'];
-        $obj->SCHEMA = $data['SCHEMA'];
-        $obj->VERSION = $data['VERSION'];
+        $obj->TYPE = $data['TYPE'] ?? null;
+        $obj->USER = $data['USER'] ?? null;
+        $obj->PASSWORD = $data['PASSWORD'] ?? null;
+        $obj->DATABASE = $data['DATABASE'] ?? null;
+        $obj->HOST = $data['HOST'] ?? null;
+        $obj->PORT = $data['PORT'] ?? null;
+        $obj->SCHEMA = $data['SCHEMA'] ?? null;
+        $obj->VERSION = $data['VERSION'] ?? null;
 
         $this->form->setData($obj);// mantém o form preenchido
     }
@@ -183,12 +183,12 @@ class Gen01 extends TPage
     public function next()
     {
         $DBMS = TSession::getValue('DBMS');
-        if (!ArrayHelper::has('USER', $DBMS)) {
+        if (!is_array($DBMS) || !ArrayHelper::has('USER', $DBMS)) {
             $text[] = Message::GEN02_NOT_READY;
             $text = TFormDinMessage::messageTransform($text);
             new TMessage(TFormDinMessage::TYPE_ERROR, $text);
         }else{
-            if( TableInfo::getDbmsWithVersion( $DBMS['TYPE'] ) ){
+            if( TableInfo::getDbmsWithVersion( $DBMS['TYPE'] ?? null ) ){
                 if ( empty($DBMS['VERSION']) ){
                     $text[] = Message::WARNING_NO_DBMS_VER;
                     $text = TFormDinMessage::messageTransform($text);

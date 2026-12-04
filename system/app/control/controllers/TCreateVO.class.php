@@ -20,7 +20,7 @@ class TCreateVO extends TCreateFileContent
 
     public function __construct($pathFolder ,$tableName ,$listColumnsProperties ,$databaseManagementSystem)
     {
-        $tableName = strtolower($tableName);
+        $tableName = strtolower((string) $tableName);
         $this->setTableName($tableName);
         $this->setFileName(ucfirst($tableName).'VO.class.php');
         $this->setFilePath($pathFolder);
@@ -85,7 +85,7 @@ class TCreateVO extends TCreateFileContent
             $this->addLine(ESP.'public function set'.ucfirst($v).'( $strNewValue = null )');
             $this->addLine(ESP."{");
             if (preg_match('/cpf|cnpj/i', $v) > 0) {
-                $this->addLine(ESP.ESP.'$this->'.$v.' = preg_replace(\'/[^0-9]/\',\'\',$strNewValue);');
+                $this->addLine(ESP.ESP.'$this->'.$v.' = preg_replace(\'/[^0-9]/\',\'\',(string)$strNewValue);');
             } else {
                 $this->addLine(ESP.ESP.'$this->'.$v.' = $strNewValue;');
             }
