@@ -31,7 +31,9 @@ class TCreateConstants extends TCreateFileContent
             $this->addLine('theme = theme4');                        
         }elseif( $tpSystemTheme == TGeneratorHelper::THEME_THEME4V5 ){
             $this->addLine('theme = theme4_v5');
-        }else{
+        }elseif( $tpSystemTheme == TGeneratorHelper::THEME_ADMIBS5_V8 ){
+            $this->addLine('theme = adminbs5_v8');
+        } else{
             $this->addLine('theme = theme_formdinv');
         }
     }
