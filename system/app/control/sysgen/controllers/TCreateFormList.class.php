@@ -21,8 +21,8 @@ class TCreateFormList extends TCreateFormGeneric
     public function __construct($pathFolder ,$tableName ,$listColumnsProperties)
     {
         parent::__construct($pathFolder,$tableName,$listColumnsProperties);
-        $this->setFileName(strtolower($tableName).'FormList.class.php');
-        $this->setTableRefClassForm( strtolower($tableName).'FormList' );
+        $this->setTableRefClassForm( $this->getTableRefCC($tableName).'FormList' );
+        $this->setFileName($this->getTableRefClassForm().'.class.php');
     }
     //--------------------------------------------------------------------------------------
     public function getMixUpdateFields($qtdTab)
@@ -256,7 +256,7 @@ class TCreateFormList extends TCreateFormGeneric
         $this->addLine($qtdTab.'$frm->setAction( _t(\'Search\'), \'onSearch\', null, \'fas:search\', \'#2168bd\');');
         $this->addLine($qtdTab.'$frm->setActionLink( _t(\'Clear\'), \'onClear\', null, \'fa:eraser\', \'red\');');
         if ($this->getTableType() == TableInfo::TB_TYPE_TABLE) {
-            $this->addLine($qtdTab.'$frm->setAction( _t(\'Register\'), [\''.$this->getTableRef().'Form\',\'onReload\'], null, \'fa:plus-square\', \'green\' );');
+            $this->addLine($qtdTab.'$frm->setAction( _t(\'Register\'), [\''.$this->getTableRefClass().'Form\',\'onReload\'], null, \'fa:plus-square\', \'green\' );');
         }
     }
     //--------------------------------------------------------------------------------------
@@ -307,7 +307,7 @@ class TCreateFormList extends TCreateFormGeneric
         $this->addLine(ESP.'{');
         $this->addLine(ESP.ESP.'parent::__construct();');        
         $this->addLine(ESP.ESP.'$this->setDatabase(\'maindatabase\'); // define the database');
-        $this->addLine(ESP.ESP.'$this->setActiveRecord(\''.$this->getTableRef().'\'); // define the Active Record');
+        $this->addLine(ESP.ESP.'$this->setActiveRecord(\''.$this->getTableRefClass().'\'); // define the Active Record');
         $this->addLine(ESP.ESP.'$this->setDefaultOrder(self::$primaryKey, \'desc\'); // define the default order');
         $this->addLine(ESP.ESP.'$this->setLimit(TFormDinGrid::ROWS_PER_PAGE);');
         $this->addBlankLine();

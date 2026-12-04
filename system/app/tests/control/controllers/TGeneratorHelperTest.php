@@ -41,6 +41,15 @@ class TGeneratorHelperTest extends TestCase
         $result = TGeneratorHelper::getGenSystemAcronym();
         $this->assertEquals( $expected, $result);
     }
+
+    public function testToPascalCase(){
+        $this->assertSame('', TGeneratorHelper::toPascalCase(''));
+        $this->assertSame('Produto', TGeneratorHelper::toPascalCase('produto'));
+        $this->assertSame('Produto', TGeneratorHelper::toPascalCase('PRODUTO'));
+        $this->assertSame('TipoCliente', TGeneratorHelper::toPascalCase('tipo_cliente'));
+        $this->assertSame('TipoCliente', TGeneratorHelper::toPascalCase('TIPO_CLIENTE'));
+        $this->assertSame('TipoCliente', TGeneratorHelper::toPascalCase('tipoCliente'));
+    }
     
     public function testGetConfigGridSqlServer_ScreenPagination()
     {

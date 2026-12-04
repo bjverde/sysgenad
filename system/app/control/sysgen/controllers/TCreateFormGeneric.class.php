@@ -55,7 +55,7 @@ class TCreateFormGeneric extends TCreateFileContent
         $tableName = strtolower($tableName);
         $this->setFormTitle($tableName);
         $this->setTableRef($tableName);
-        $this->setFileName(strtolower($tableName).'Form.class.php');
+        $this->setFileName($this->getTableRefClassForm().'.class.php');
         $this->setFilePath($pathFolder);
         $this->setListColumnsProperties($listColumnsProperties);
         $this->configArrayColumns();
@@ -91,8 +91,7 @@ class TCreateFormGeneric extends TCreateFileContent
     //--------------------------------------------------------------------------------------
     public function getTableRefCC($tableRef)
     {
-        $tableRef = strtolower($tableRef);
-        return ucfirst($tableRef);
+        return TGeneratorHelper::toPascalCase($tableRef);
     }
     //--------------------------------------------------------------------------------------
     public function getTableRefClassForm()
@@ -120,7 +119,7 @@ class TCreateFormGeneric extends TCreateFileContent
     {
         $this->tableRef      = strtolower($tableRef);
         $this->tableRefClass = $this->getTableRefCC($tableRef);
-        $this->setTableRefClassForm( strtolower($tableRef).'Form' );
+        $this->setTableRefClassForm( $this->getTableRefCC($tableRef).'Form' );
         $this->tableRefDAO   = $this->getTableRefCC($tableRef).'DAO';
         $this->tableRefVO    = $this->getTableRefCC($tableRef).'VO';
     }

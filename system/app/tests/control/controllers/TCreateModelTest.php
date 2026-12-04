@@ -36,7 +36,7 @@ class TCreateModelTest extends TestCase
 
     public function testConstructSetsFileNameAndColumns()
     {
-        $this->assertSame('produto.class.php', $this->create->getFileName());
+        $this->assertSame('Produto.class.php', $this->create->getFileName());
         $this->assertSame('id_produto', $this->create->getKeyColumnName());
         $this->assertSame(['nm_produto', 'vl_preco'], $this->create->getColumnsWithOutPkTable());
     }
@@ -45,7 +45,7 @@ class TCreateModelTest extends TestCase
     {
         $output = $this->create->show(false);
 
-        $this->assertStringContainsString('class produto extends TRecord', $output);
+        $this->assertStringContainsString('class Produto extends TRecord', $output);
         $this->assertStringContainsString("const TABLENAME = 'produto';", $output);
         $this->assertStringContainsString("const PRIMARYKEY= 'ID_PRODUTO';", $output);
         $this->assertStringContainsString("parent::addAttribute('NM_PRODUTO');", $output);

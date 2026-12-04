@@ -22,7 +22,7 @@ class TCreateVO extends TCreateFileContent
     {
         $tableName = strtolower((string) $tableName);
         $this->setTableName($tableName);
-        $this->setFileName(ucfirst($tableName).'VO.class.php');
+        $this->setFileName(TGeneratorHelper::toPascalCase($tableName).'VO.class.php');
         $this->setFilePath($pathFolder);
         $this->setListColumnsProperties($listColumnsProperties);
         $this->configArrayColumns();
@@ -106,7 +106,7 @@ class TCreateVO extends TCreateFileContent
     {
         $this->addLine('<?php');
         $this->addSysGenHeaderNote();
-        $this->addLine('class '.ucfirst($this->getTableName()).'VO');
+        $this->addLine('class '.TGeneratorHelper::toPascalCase($this->getTableName()).'VO');
         $this->addLine('{');
         $cols='';
         $sets='';

@@ -40,8 +40,8 @@ class TCreateFormListTest extends TestCase
 
     public function testConstructSetsFormListFileNameAndClass()
     {
-        $this->assertSame('itemFormList.class.php', $this->create->getFileName());
-        $this->assertSame('itemFormList', $this->create->getTableRefClassForm());
+        $this->assertSame('ItemFormList.class.php', $this->create->getFileName());
+        $this->assertSame('ItemFormList', $this->create->getTableRefClassForm());
     }
 
     public function testGetSqlOperatorsByType()
@@ -56,7 +56,9 @@ class TCreateFormListTest extends TestCase
     {
         $output = $this->create->show(false);
 
-        $this->assertStringContainsString('class itemFormList extends TPage', $output);
+        $this->assertStringContainsString('class ItemFormList extends TPage', $output);
+        $this->assertStringContainsString("\$this->setActiveRecord('Item');", $output);
+        $this->assertStringContainsString("['ItemForm','onReload']", $output);
         $this->assertStringContainsString('use Adianti\Base\AdiantiStandardFormTrait;', $output);
         $this->assertStringContainsString('use Adianti\Base\AdiantiStandardListTrait;', $output);
         $this->assertStringContainsString('$grid = new TFormDinGrid($this,\'gd\',\'Data Grid\');', $output);

@@ -34,8 +34,7 @@ class TCreateModel extends TCreateFileContent
     {
         $tableName = strtolower($tableName);
         $this->setTableName($tableName);
-        //$this->setFileName(ucfirst($tableName).'.class.php'); //FormDin4
-        $this->setFileName($tableName.'.class.php'); //FormDin5
+        $this->setFileName(TGeneratorHelper::toPascalCase($tableName).'.class.php');
         $this->setFilePath($pathFolder);
         $this->setListColumnsProperties($listColumnsProperties);
         $this->configArrayColumns();
@@ -166,7 +165,7 @@ class TCreateModel extends TCreateFileContent
         $this->setLinesArrayBranco();
         $this->addLine('<?php');
         $this->addSysGenHeaderNote();
-        $this->addLine('class '.$this->getTableName().' extends TRecord');
+        $this->addLine('class '.TGeneratorHelper::toPascalCase($this->getTableName()).' extends TRecord');
         $this->addLine('{');
         $this->addLine(ESP.'const TABLENAME = \''.$this->getTableName().'\';');
         $this->addLine(ESP.'const PRIMARYKEY= \''.strtoupper((string) $this->keyColumnName).'\';');

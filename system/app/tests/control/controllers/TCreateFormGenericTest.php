@@ -33,9 +33,10 @@ class TCreateFormGenericTest extends TestCase
         $this->assertSame('ID_TESTE', $this->create->getPrimaryKeyTable());
         $this->assertSame('teste', $this->create->getTableRef());
         $this->assertSame('Teste', $this->create->getTableRefClass());
-        $this->assertSame('testeForm', $this->create->getTableRefClassForm());
-        $this->assertSame('form_testeForm', $this->create->getFormId());
-        $this->assertSame('testeForm.class.php', $this->create->getFormFileName());
+        $this->assertSame('TesteForm', $this->create->getTableRefClassForm());
+        $this->assertSame('form_TesteForm', $this->create->getFormId());
+        $this->assertSame('TesteForm.class.php', $this->create->getFormFileName());
+        $this->assertSame('TipoCliente', $this->create->getTableRefCC('tipo_cliente'));
     }
 
     public function testGridTypeAndDateFormatsDefaults()

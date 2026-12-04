@@ -47,9 +47,9 @@ class TCreateMenu extends TCreateFileContent
                 $this->addLine($ESP.ESP.'<menuitem label=\''.$table.'\'>');
                 $this->addLine($ESP.ESP.ESP.'<icon>fa:book fa-fw</icon>');
                 if($tableTypeObj==TableInfo::TB_TYPE_PROCEDURE){
-                    $this->addLine($ESP.ESP.ESP.'<action>'.strtolower($table).'Form</action>');
+                    $this->addLine($ESP.ESP.ESP.'<action>'.TGeneratorHelper::toPascalCase($table).'Form</action>');
                 }else{
-                    $this->addLine($ESP.ESP.ESP.'<action>'.strtolower($table).'FormList</action>');
+                    $this->addLine($ESP.ESP.ESP.'<action>'.TGeneratorHelper::toPascalCase($table).'FormList</action>');
                 }
                 $this->addLine($ESP.ESP.'</menuitem>');
             }

@@ -598,6 +598,18 @@ class TGeneratorHelper
         return $FkFieldsTableSelected;
     }    
     //--------------------------------------------------------------------------------------
+    public static function toPascalCase($name)
+    {
+        $name = (string) $name;
+        if ($name === '') {
+            return '';
+        }
+        if ($name === strtoupper($name) || strpos($name, '_') !== false) {
+            return StringHelper::string2PascalCaseWithSeparator(strtolower($name), '_');
+        }
+        return ucfirst($name);
+    }
+    //--------------------------------------------------------------------------------------
     public static function validateListTableNames($listTableNames)
     {   
         if (empty($listTableNames)) {

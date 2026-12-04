@@ -35,7 +35,7 @@ class TCreateDAO extends TCreateFileContent
     {
         $tableName = strtolower($tableName);
         $this->setTableName($tableName);
-        $this->setFileName(ucfirst($tableName).'DAO.class.php');
+        $this->setFileName(TGeneratorHelper::toPascalCase($tableName).'DAO.class.php');
         $this->setFilePath($pathFolder);
         $this->setListColumnsProperties($listColumnsProperties);
         $this->configArrayColumns();
@@ -210,7 +210,7 @@ class TCreateDAO extends TCreateFileContent
         $this->addLine(ESP.ESP.'$result = $this->selectById( $id );');
         $this->addLine(ESP.ESP.'$result = \ArrayHelper::convertArrayFormDin2Pdo($result,false);');
         $this->addLine(ESP.ESP.'$result = $result[0];');
-        $this->addLine(ESP.ESP.'$vo = new '.ucfirst($this->tableName).'VO();');
+        $this->addLine(ESP.ESP.'$vo = new '.TGeneratorHelper::toPascalCase($this->tableName).'VO();');
         $this->addLine(ESP.ESP.'$vo = \FormDinHelper::setPropertyVo($result,$vo);');
         $this->addLine(ESP.ESP.'return $vo;');
         $this->addLine(ESP.'}');
@@ -379,7 +379,7 @@ class TCreateDAO extends TCreateFileContent
      **/
     public function addSqlInsert()
     {
-        $this->addLine(ESP.'public function insert( '.ucfirst($this->tableName).'VO $objVo )');
+        $this->addLine(ESP.'public function insert( '.TGeneratorHelper::toPascalCase($this->tableName).'VO $objVo )');
         $this->addLine(ESP.'{');
         $this->addLine(ESP.ESP.'$values = array(', false);
         $cnt=0;
@@ -410,7 +410,7 @@ class TCreateDAO extends TCreateFileContent
      **/
     public function addSqlUpdate()
     {
-        $this->addLine(ESP.'public function update ( '.ucfirst($this->tableName).'VO $objVo )');
+        $this->addLine(ESP.'public function update ( '.TGeneratorHelper::toPascalCase($this->tableName).'VO $objVo )');
         $this->addLine(ESP.'{');
         $this->addLine(ESP.ESP.'$values = array(', false);
         $count=0;
@@ -453,7 +453,7 @@ class TCreateDAO extends TCreateFileContent
     }
     public function addExecProcedure()
     {
-        $this->addLine(ESP.'public function execProcedure( '.ucfirst($this->tableName).'VO $objVo )');
+        $this->addLine(ESP.'public function execProcedure( '.TGeneratorHelper::toPascalCase($this->tableName).'VO $objVo )');
         $this->addLine(ESP.'{');
         $this->addLine(ESP.ESP.'$parameters = null;');
         if ($this->getDatabaseManagementSystem() == TFormDinPdoConnection::DBMS_MYSQL) {
@@ -548,7 +548,7 @@ class TCreateDAO extends TCreateFileContent
         $this->setLinesArrayBranco();
         $this->addLine('<?php');
         $this->addSysGenHeaderNote();
-        $this->addLine('class '.ucfirst($this->getTableName()).'DAO ');
+        $this->addLine('class '.TGeneratorHelper::toPascalCase($this->getTableName()).'DAO ');
         $this->addLine('{');
         if($this->getTableType() != TableInfo::TB_TYPE_PROCEDURE){
             $this->addBlankLine();

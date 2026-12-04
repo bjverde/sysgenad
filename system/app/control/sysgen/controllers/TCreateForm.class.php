@@ -127,7 +127,7 @@ class TCreateForm extends TCreateFormGeneric
             $this->addLine($qtdTab.'$frm->setAction( _t(\'Execute\'), \'onExecute\', null, \'fa:save\', \'green\' );');
         }
         $this->addLine($qtdTab.'$frm->setActionLink( _t(\'Clear\'), \'onClear\', null, \'fa:eraser\', \'red\');');
-        $this->addLine($qtdTab.'$frm->setActionLink( _t(\'Back\'), [\''.$this->getTableRef().'FormList\',\'onReload\'], null, \'fas:arrow-left\', \'#000000\');');
+        $this->addLine($qtdTab.'$frm->setActionLink( _t(\'Back\'), [\''.$this->getTableRefClass().'FormList\',\'onReload\'], null, \'fas:arrow-left\', \'#000000\');');
     }
     //--------------------------------------------------------------------------------------
     public function addVbox($qtdTab)
@@ -179,7 +179,7 @@ class TCreateForm extends TCreateFormGeneric
         $this->addLine(ESP.ESP.'parent::__construct();');
         $this->addLine(ESP.ESP.'$this->setDatabase(\'maindatabase\'); // define the database');
         if( $this->getTableType() != TableInfo::TB_TYPE_PROCEDURE ){
-            $this->addLine(ESP.ESP.'$this->setActiveRecord(\''.$this->getTableRef().'\'); // define the Active Record');
+            $this->addLine(ESP.ESP.'$this->setActiveRecord(\''.$this->getTableRefClass().'\'); // define the Active Record');
             $this->addLine(ESP.ESP.'$this->setDefaultOrder(\''.$this->getPrimaryKeyTable().'\', \'asc\'); // define the default order');
         }
         $this->addLine(ESP.ESP.'if(!empty($param[\'target_container\'])){');

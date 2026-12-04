@@ -22,7 +22,7 @@ class CreateControllers extends TCreateFileContent
     
     public function __construct($tableRef)
     {
-        $tableRef = ucfirst(strtolower($tableRef));
+        $tableRef = TGeneratorHelper::toPascalCase($tableRef);
         $this->tableRef   = $tableRef.'Controller';
         $this->tableRefDAO= $tableRef.'DAO';
         $this->tableRefVO = $tableRef.'VO';

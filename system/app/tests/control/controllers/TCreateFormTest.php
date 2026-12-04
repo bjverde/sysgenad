@@ -231,8 +231,8 @@ class TCreateFormTest extends TestCase
 		$expectedQtd = 85;
 
 	    $expected = array();
-		$expected[12] = 'class testForm extends TPage'.EOL;
-		$expected[15] = ESP.'private static $formId =\'form_testForm\'; //Form ID'.EOL;
+		$expected[12] = 'class TestForm extends TPage'.EOL;
+		$expected[15] = ESP.'private static $formId =\'form_TestForm\'; //Form ID'.EOL;
 		$expected[16] = ESP.'private static $primaryKey =\'IDTEST\';'.EOL;
 		$expected[17] = ESP.'protected $form; //Registration form Adianti'.EOL;
 		$expected[18] = ESP.'protected $frm;  //Registration component FormDin 5'.EOL;
@@ -257,8 +257,8 @@ class TCreateFormTest extends TestCase
 		$expectedQtd = 117;
 
 	    $expected = array();
-		$expected[12] = 'class testForm extends TPage'.EOL;
-		$expected[15] = ESP.'private static $formId =\'form_testForm\'; //Form ID'.EOL;
+		$expected[12] = 'class TestForm extends TPage'.EOL;
+		$expected[15] = ESP.'private static $formId =\'form_TestForm\'; //Form ID'.EOL;
 		$expected[16] = ESP.'private static $primaryKey =\'IDTEST\';'.EOL;
 		$expected[17] = ESP.'protected $form; //Registration form Adianti'.EOL;
 		$expected[18] = ESP.'protected $frm;  //Registration component FormDin 5'.EOL;
