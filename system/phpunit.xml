@@ -17,7 +17,6 @@
         </include>
         <exclude>
             <directory>app/config</directory>
-            <directory>app/control</directory>
             <directory>app/database</directory>
             <directory>app/images</directory>
             <directory>app/lib/barcode</directory>
