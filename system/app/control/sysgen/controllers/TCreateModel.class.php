@@ -31,7 +31,7 @@ class TCreateModel extends TCreateFileContent
     {
         $tableName = strtolower($tableName);
         $this->setTableName($tableName);
-        $this->setFileName(TGeneratorHelper::toPascalCase($tableName).'.class.php');
+        $this->setFileName(TGeneratorHelper::toPascalCase($tableName).'.php');
         $this->setFilePath($pathFolder);
         $this->setListColumnsProperties($listColumnsProperties);
         $this->configArrayColumns();

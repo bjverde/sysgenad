@@ -38,7 +38,7 @@ class TCreateModelTest extends TestCase
 
     public function testConstructSetsFileNameAndColumns()
     {
-        $this->assertSame('Produto.class.php', $this->create->getFileName());
+        $this->assertSame('Produto.php', $this->create->getFileName());
         $this->assertSame('id_produto', $this->create->getKeyColumnName());
         $this->assertSame(['nm_produto', 'vl_preco'], $this->create->getColumnsWithOutPkTable());
     }
@@ -82,7 +82,7 @@ class TCreateModelTest extends TestCase
         $model = new TCreateModel('model', 'pessoa', $listColumnsProperties);
         $output = $model->show(false);
 
-        $this->assertSame('Pessoa.class.php', $model->getFileName());
+        $this->assertSame('Pessoa.php', $model->getFileName());
         $this->assertStringContainsString("const CREATEDBY  = 'created_by'; // Auditoria automática de usuário que incluiu o registro", $output);
         $this->assertStringContainsString("const CREATEDAT  = 'created_at'; // Auditoria automática de data e hora de inclusão do registro", $output);
         $this->assertStringContainsString("const UPDATEDBY  = 'updated_by'; // Auditoria automática de usuário que alterou o registro", $output);

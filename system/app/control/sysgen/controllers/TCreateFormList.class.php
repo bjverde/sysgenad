@@ -26,7 +26,7 @@ class TCreateFormList extends TCreateFormGeneric
     {
         parent::__construct($pathFolder, $tableName, $listColumnsProperties);
         $this->setTableRefClassForm($this->getTableRefCC($tableName).'FormList');
-        $this->setFileName($this->getTableRefClassForm().'.class.php');
+        $this->setFileName($this->getTableRefClassForm().'.php');
     }
     //--------------------------------------------------------------------------------------
     public function addRowAction($varName, $targetClass, $targetMethod, $label, $icon, $keyParam = 'key')

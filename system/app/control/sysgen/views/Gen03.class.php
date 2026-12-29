@@ -39,6 +39,19 @@ class Gen03 extends TPage
                     $frm->addButton(Message::BUTTON_LABEL_HELP_DATEFORMAT,null,['helpDateFormat','onReload'],null,null,true,false,'fa:life-ring fa-fw #f0db4f');
                 $frm->closeGroup();
 
+                $listFks = TGeneratorHelper::listFKFieldsTablesSelected();
+                $listMdOptions = TGeneratorHelper::buildMasterDetailOptionsFromFks($listFks);
+                if (!empty($listMdOptions)) {
+                    $frm->addGroupField('gpxMasterDetail', 'Mestre-Detalhe (Opcional — relações 1:N detectadas)');
+                        $frm->addCheckField(TableInfo::MASTER_DETAIL_CONFIG, 'Relações para gerar formulário Mestre-Detalhe:', false, $listMdOptions, null, null, null, 1);
+                        $listMdMode = [
+                            TCreateMasterDetailForm::MODE_DATAGRID  => 'DataGrid + HiddenFields (Padrão)',
+                            TCreateMasterDetailForm::MODE_FIELDLIST => 'TFieldList (Linhas Dinâmicas Inline)',
+                        ];
+                        $frm->addRadioField(TableInfo::MASTER_DETAIL_MODE, 'Padrão do Mestre-Detalhe:', false, $listMdMode, false, true, TCreateMasterDetailForm::MODE_DATAGRID, 2, null, null, null, false);
+                    $frm->closeGroup();
+                }
+
                 /*
                 $frm->addGroupField('gpx3',Message::GRID_LIST_FK_COLUMN);
                     $frm->addHtmlField('info', null, 'ajuda/info_gen03_typefields_pt-br.php')->setClass('htmlInfo', true);
@@ -108,6 +121,8 @@ class Gen03 extends TPage
             $this->form->setData($data);    // put the data back to the form
             TSession::setValue('DT_VIEW',RequestHelper::get('DT_VIEW'));
             TSession::setValue('DT_DB',RequestHelper::get('DT_DB'));
+            TSession::setValue(TableInfo::MASTER_DETAIL_CONFIG, RequestHelper::get(TableInfo::MASTER_DETAIL_CONFIG));
+            TSession::setValue(TableInfo::MASTER_DETAIL_MODE, RequestHelper::get(TableInfo::MASTER_DETAIL_MODE) ?: TCreateMasterDetailForm::MODE_DATAGRID);
             AdiantiCoreApplication::loadPage('Gen04'); //POG para recarregar a pagina
         } catch (Exception $e) {
             new TMessage('error', $e->getMessage());

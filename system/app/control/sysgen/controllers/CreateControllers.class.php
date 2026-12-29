@@ -238,7 +238,6 @@ class CreateControllers extends TCreateFileContent
         }
         $this->addBlankLine();        
         $this->addLine('}');
-        $this->addLine('?>');
         return $this->showContent($print);
     }
 }

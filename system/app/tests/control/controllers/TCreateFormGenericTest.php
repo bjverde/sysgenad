@@ -35,7 +35,7 @@ class TCreateFormGenericTest extends TestCase
         $this->assertSame('Teste', $this->create->getTableRefClass());
         $this->assertSame('TesteForm', $this->create->getTableRefClassForm());
         $this->assertSame('form_TesteForm', $this->create->getFormId());
-        $this->assertSame('TesteForm.class.php', $this->create->getFormFileName());
+        $this->assertSame('TesteForm.php', $this->create->getFormFileName());
         $this->assertSame('TipoCliente', $this->create->getTableRefCC('tipo_cliente'));
     }
 

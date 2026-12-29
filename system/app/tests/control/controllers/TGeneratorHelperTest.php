@@ -417,6 +417,8 @@ class TGeneratorHelperTest extends TestCase
             TGeneratorHelper::createFilePermissionsSql($listTables);
             TGeneratorHelper::createFilePermissionsMigration($listTables);
             TGeneratorHelper::createFilesFormControllerModelFromTable('produto', $cols, null, TableInfo::TB_TYPE_TABLE);
+            TSysgenSession::setValue(TableInfo::GEN_REPORT_TABLES, 'Y');
+            TGeneratorHelper::createFilesForms('produto', $cols, null, TableInfo::TB_TYPE_TABLE);
             TGeneratorHelper::createFilesForms('vw_resumo', $cols, null, TableInfo::TB_TYPE_VIEW);
             TGeneratorHelper::createFileMasterDetail('produto', $cols, 'produto_item', 'produto_id', [
                 'COLUMN_NAME' => ['id', 'produto_id', 'qtd'],
@@ -427,19 +429,61 @@ class TGeneratorHelperTest extends TestCase
             $this->assertFileExists($basePath.DS.'app'.DS.'config'.DS.'application.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'config'.DS.'maindatabase.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'service'.DS.'rest-routes.htaccess');
+            $this->assertFileExists($basePath.DS.'rest-secure.php.dist');
             $this->assertFileExists($basePath.DS.'app'.DS.'service'.DS.'ProdutoRestService.php');
             $this->assertFileExists($basePath.DS.'menu.xml');
             $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'permissions_sysgen.sql');
             $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'migrations'.DS.'V001CreateSysGenPermissions.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'migrations'.DS.'V002CreateInitialSchema.php');
-            $this->assertFileExists($basePath.DS.'app'.DS.'model'.DS.'maindatabase'.DS.'Produto.class.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'model'.DS.'maindatabase'.DS.'Produto.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'dao'.DS.'ProdutoDAO.class.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'dao'.DS.'ProdutoVO.class.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'controllers'.DS.'ProdutoController.class.php');
-            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'ProdutoForm.class.php');
-            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'ProdutoFormList.class.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'ProdutoForm.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'ProdutoFormList.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'ProdutoMasterDetailForm.php');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'reports'.DS.'ProdutoReport.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'reports'.DS.'VwResumoReport.php');
+        } finally {
+            $this->removeDirRecursive($basePath);
+            TSysgenSession::setValue(TableInfo::GEN_REPORT_TABLES, 'N');
+            TSysgenSession::setValue(TGeneratorHelper::GEN_SYSTEM_ACRONYM, 'test');
+        }
+    }
+
+    public function testBuildMasterDetailOptionsAndCreateFromConfig()
+    {
+        $fks = [
+            'TABLE_NAME'            => ['pedido_item', 'categoria'],
+            'COLUMN_NAME'           => ['pedido_id', 'categoria_pai_id'],
+            'REFERENCED_TABLE_NAME' => ['pedido', 'categoria'],
+        ];
+        $options = TGeneratorHelper::buildMasterDetailOptionsFromFks($fks);
+        $this->assertCount(1, $options);
+        $this->assertArrayHasKey('pedido|pedido_item|pedido_id', $options);
+        $this->assertSame('Pedido -> PedidoItem (pedido_id)', $options['pedido|pedido_item|pedido_id']);
+
+        $acronym = 'sysgen_md_'.uniqid();
+        TSysgenSession::setValue(TGeneratorHelper::GEN_SYSTEM_ACRONYM, $acronym);
+        $basePath = TGeneratorHelper::getPathNewSystem();
+        try {
+            $fieldsByTable = [
+                'pedido' => [
+                    'COLUMN_NAME' => ['id', 'dt_pedido'],
+                    'DATA_TYPE'   => ['int', 'date'],
+                ],
+                'pedido_item' => [
+                    'COLUMN_NAME' => ['id', 'pedido_id', 'qtd'],
+                    'DATA_TYPE'   => ['int', 'int', 'int'],
+                ],
+            ];
+            $generated = TGeneratorHelper::createFilesMasterDetailFromConfig(
+                ['pedido|pedido_item|pedido_id'],
+                $fieldsByTable,
+                TCreateMasterDetailForm::MODE_FIELDLIST
+            );
+            $this->assertSame(['PedidoMasterDetailForm.php'], $generated);
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'maindatabase'.DS.'views'.DS.'PedidoMasterDetailForm.php');
         } finally {
             $this->removeDirRecursive($basePath);
             TSysgenSession::setValue(TGeneratorHelper::GEN_SYSTEM_ACRONYM, 'test');

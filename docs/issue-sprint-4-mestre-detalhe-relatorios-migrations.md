@@ -14,23 +14,23 @@ Com a fundação, CRUDs, Menu e API REST modernizados nas Sprints anteriores, es
 ## 📋 Escopo e Tarefas
 
 ### 1. Gerador Opcional de Formulário Mestre-Detalhe (`adianti-master-detail`)
-- [ ] Na tela `Gen03.class.php`, permitir marcar relações 1:N (tabelas pai/filha já detectadas em `FK_FIELDS_TABLE_SELECTED`) para geração como **Mestre-Detalhe**.
-- [ ] Criar gerador (ou extensão de `TCreateForm`) suportando:
+- [x] Na tela `Gen03.class.php`, permitir marcar relações 1:N (tabelas pai/filha já detectadas em `FK_FIELDS_TABLE_SELECTED`) para geração como **Mestre-Detalhe**.
+- [x] Criar gerador (ou extensão de `TCreateForm`) suportando:
   - `TFieldList` para linhas dinâmicas simples; ou
   - `TDataGrid` com `generateHiddenFields`, edição/exclusão inline de itens e recálculo de totais;
   - Persistência atômica (mestre + detalhes) dentro de uma única `TTransaction` com rollback em caso de erro.
 
 ### 2. Gerador de Relatórios Tabulares (`adianti-report`)
-- [ ] Criar `TCreateReport.class.php` em `system/app/control/sysgen/controllers/` (habilitável opcionalmente para tabelas e especialmente recomendado para `TableInfo::TB_TYPE_VIEW`).
-- [ ] Gerar telas de relatório usando `TTableWriter` multiformato (`PDF`, `HTML`, `XLS`, `RTF`), com `addStyle`, `setHeaderCallback`, `setFooterCallback` e filtros de pesquisa compatíveis com a Model/View.
+- [x] Criar `TCreateReport.class.php` em `system/app/control/sysgen/controllers/` (habilitável opcionalmente para tabelas e especialmente recomendado para `TableInfo::TB_TYPE_VIEW`).
+- [x] Gerar telas de relatório usando `TTableWriter` multiformato (`PDF`, `HTML`, `XLS`, `RTF`), com `addStyle`, `setHeaderCallback`, `setFooterCallback` e filtros de pesquisa compatíveis com a Model/View.
 
 ### 3. Gerador de Migration Inicial (`adianti-migration`)
-- [ ] Criar `TCreateMigration.class.php` para gerar opcionalmente uma migration inicial `V001` estendendo `FormDinMigration`, registrando o snapshot DDL das tabelas selecionadas no SysGen.
+- [x] Criar `TCreateMigration.class.php` para gerar opcionalmente uma migration inicial `V001` estendendo `FormDinMigration`, registrando o snapshot DDL das tabelas selecionadas no SysGen.
 
 ### 4. Padronização Final e Testes Automatizados
-- [ ] Avaliar e padronizar a extensão dos arquivos gerados (`.php` vs `.class.php`) e remover `?>` restantes nos geradores legados (`TCreateDAO`, `TCreateVO`, `CreateControllers`).
-- [ ] Criar testes unitários em `system/app/tests/control/controllers/` para Mestre-Detalhe, `TCreateReport` e `TCreateMigration`.
-- [ ] Executar toda a suíte PHPUnit sem regressões.
+- [x] Avaliar e padronizar a extensão dos arquivos gerados (`.php` vs `.class.php`) e remover `?>` restantes nos geradores legados (`TCreateDAO`, `TCreateVO`, `CreateControllers`).
+- [x] Criar testes unitários em `system/app/tests/control/controllers/` para Mestre-Detalhe, `TCreateReport` e `TCreateMigration`.
+- [x] Executar toda a suíte PHPUnit sem regressões.
 
 ---
 

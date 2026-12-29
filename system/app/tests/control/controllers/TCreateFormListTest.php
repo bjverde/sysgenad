@@ -45,7 +45,7 @@ class TCreateFormListTest extends TestCase
 
     public function testConstructSetsFormListFileNameAndClass()
     {
-        $this->assertSame('ItemFormList.class.php', $this->create->getFileName());
+        $this->assertSame('ItemFormList.php', $this->create->getFileName());
         $this->assertSame('ItemFormList', $this->create->getTableRefClassForm());
     }
 

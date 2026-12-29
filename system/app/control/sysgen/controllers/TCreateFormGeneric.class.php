@@ -56,7 +56,7 @@ class TCreateFormGeneric extends TCreateFileContent
         $tableName = strtolower($tableName);
         $this->setFormTitle($tableName);
         $this->setTableRef($tableName);
-        $this->setFileName($this->getTableRefClassForm().'.class.php');
+        $this->setFileName($this->getTableRefClassForm().'.php');
         $this->setFilePath($pathFolder);
         $this->setListColumnsProperties($listColumnsProperties);
         $this->configArrayColumns();

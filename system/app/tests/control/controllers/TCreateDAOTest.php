@@ -237,7 +237,7 @@ class TCreateDAOTest extends TestCase
 	}
 	
 	public function testShow_VIEW_numLines(){
-	    $expectedQtd = 146;
+	    $expectedQtd = 145;
 	    
 	    $this->create->setTableType(TableInfo::TB_TYPE_VIEW);
 	    $resultArray = $this->create->show('array');
@@ -246,7 +246,7 @@ class TCreateDAOTest extends TestCase
 	}
 	
 	public function testShow_VIEW_GRID_SQL_numLines(){
-	    $expectedQtd = 165;
+	    $expectedQtd = 164;
 	    
 	    $this->create->setWithSqlPagination(FormDinHelper::GRID_SQL_PAGINATION);
 	    $this->create->setTableType(TableInfo::TB_TYPE_VIEW);
@@ -256,7 +256,7 @@ class TCreateDAOTest extends TestCase
 	}
 	
 	public function testShow_TABLE_numLines(){
-	    $expectedQtd = 183;	    
+	    $expectedQtd = 182;	    
 	    
 	    $this->create->setTableType(TableInfo::TB_TYPE_TABLE);
 	    $resultArray = $this->create->show('array');
@@ -265,7 +265,7 @@ class TCreateDAOTest extends TestCase
 	}
 	
 	public function testShow_TABLE_GRID_SQL_numLines(){
-	    $expectedQtd = 202;
+	    $expectedQtd = 201;
 	    
 	    $this->create->setTableType(TableInfo::TB_TYPE_TABLE);
 	    $this->create->setWithSqlPagination(FormDinHelper::GRID_SQL_PAGINATION);
@@ -282,5 +282,6 @@ class TCreateDAOTest extends TestCase
 	    $resultArray = $this->create->show('array');
 	    $this->assertSame($expected[11], $resultArray[11]);
 	    $this->assertSame($expected[12], $resultArray[12]);
+	    $this->assertStringNotContainsString('?>', $this->create->show(false));
 	}
 }

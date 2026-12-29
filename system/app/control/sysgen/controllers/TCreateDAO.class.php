@@ -590,7 +590,6 @@ class TCreateDAO extends TCreateFileContent
         
         //-------- FIM
         $this->addLine("}");
-        $this->addLine("?>");
         return $this->showContent($print);
     }
     //--------------------------------------------------------------------------------------

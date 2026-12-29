@@ -122,7 +122,6 @@ class TCreateVO extends TCreateFileContent
         $this->addLine();
         $this->addGettersAndSetters();
         $this->addLine("}");
-        $this->addLine('?>');
         if ($print) {
             echo $this->getLinesString();
         } else {

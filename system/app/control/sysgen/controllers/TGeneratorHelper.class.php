@@ -423,7 +423,9 @@ class TGeneratorHelper
             $geradorForm->saveFile();
         }
 
-        if ($tableType == TableInfo::TB_TYPE_VIEW) {
+        if ($tableType == TableInfo::TB_TYPE_VIEW
+            || ($tableType == TableInfo::TB_TYPE_TABLE && TSysgenSession::getValue(TableInfo::GEN_REPORT_TABLES) === 'Y')
+        ) {
             self::createFileReport($tableName, $listColumnsProperties);
         }
     }
@@ -447,6 +449,85 @@ class TGeneratorHelper
         $generator = new TCreateMasterDetailForm($pathFolder, $masterTableName, $masterColumnsProperties, $detailTableName, $detailFkColumn, $detailColumnsProperties);
         $generator->setMode($mode);
         $generator->saveFile();
+        return $generator->getFileName();
+    }
+
+    /**
+     * Monta opções legíveis de relações 1:N (Mestre -> Detalhe) a partir das FKs selecionadas no Gen03.
+     *
+     * @param array|null $listFks
+     * @return array<string, string>
+     */
+    public static function buildMasterDetailOptionsFromFks($listFks)
+    {
+        $options = [];
+        if (empty($listFks['TABLE_NAME']) || !is_array($listFks['TABLE_NAME'])) {
+            return $options;
+        }
+        foreach ($listFks['TABLE_NAME'] as $key => $detailTable) {
+            $masterTable = $listFks['REFERENCED_TABLE_NAME'][$key] ?? null;
+            $fkColumn    = $listFks['COLUMN_NAME'][$key] ?? null;
+            if (empty($masterTable) || empty($detailTable) || empty($fkColumn)) {
+                continue;
+            }
+            $masterLower = strtolower((string) $masterTable);
+            $detailLower = strtolower((string) $detailTable);
+            if ($masterLower === $detailLower) {
+                continue;
+            }
+            $optKey = $masterLower.'|'.$detailLower.'|'.$fkColumn;
+            $options[$optKey] = self::toPascalCase($masterLower).' -> '.self::toPascalCase($detailLower).' ('.$fkColumn.')';
+        }
+        return $options;
+    }
+
+    /**
+     * Gera arquivos Mestre-Detalhe a partir das relações marcadas no Gen03.
+     *
+     * @param array|string|null $selectedRelations
+     * @param array<string, array> $fieldsByTable
+     * @param string $mode
+     * @return array<int, string> Nomes dos arquivos gerados
+     */
+    public static function createFilesMasterDetailFromConfig($selectedRelations, $fieldsByTable, $mode = TCreateMasterDetailForm::MODE_DATAGRID)
+    {
+        $generated = [];
+        if (empty($selectedRelations)) {
+            return $generated;
+        }
+        if (is_string($selectedRelations)) {
+            $selectedRelations = [$selectedRelations];
+        }
+        if (!is_array($selectedRelations)) {
+            return $generated;
+        }
+
+        $normalizedFields = [];
+        foreach ($fieldsByTable as $tbl => $cols) {
+            $normalizedFields[strtolower((string) $tbl)] = $cols;
+        }
+
+        foreach ($selectedRelations as $relationKey) {
+            $parts = explode('|', (string) $relationKey);
+            if (count($parts) !== 3) {
+                continue;
+            }
+            list($masterTable, $detailTable, $fkCol) = $parts;
+            $masterKey = strtolower($masterTable);
+            $detailKey = strtolower($detailTable);
+            if (empty($normalizedFields[$masterKey]) || empty($normalizedFields[$detailKey])) {
+                continue;
+            }
+            $generated[] = self::createFileMasterDetail(
+                $masterKey,
+                $normalizedFields[$masterKey],
+                $detailKey,
+                $fkCol,
+                $normalizedFields[$detailKey],
+                $mode
+            );
+        }
+        return $generated;
     }
 
     public static function createFileInitialMigration($tablesSchemaMap)

@@ -58,6 +58,9 @@ class Gen04 extends TPage
             }
 
 
+            $tablesSchemaMap  = [];
+            $allFieldsByTable = [];
+
             if (!empty($listTables['TABLE_NAME']) && is_array($listTables['TABLE_NAME'])) {
                 foreach ($listTables['TABLE_NAME'] as $key=>$table){
                 $tableSchema = $listTables['TABLE_SCHEMA'][$key];
@@ -65,6 +68,10 @@ class Gen04 extends TPage
                 $listFieldsTable = TGeneratorHelper::loadFieldsTablesSelectedWithFormDin($table,$tableType,$tableSchema);
                 
                 $tableType = strtoupper($listTables['TABLE_TYPE'][$key]);
+                $allFieldsByTable[$table] = $listFieldsTable;
+                if ($tableType == TableInfo::TB_TYPE_TABLE) {
+                    $tablesSchemaMap[$table] = $listFieldsTable;
+                }
                 TGeneratorHelper::createFilesFormControllerModelFromTable($table, $listFieldsTable ,$tableSchema ,$tableType);
                 $key = $key + 1;
                 if($tableType == TableInfo::TB_TYPE_TABLE){
@@ -72,19 +79,21 @@ class Gen04 extends TPage
                 }else{
                     $html->add('<br>'.$key.Message::CREATED_VIEW_ITEN.$table);
                 }
-                
-                /*
-                $grid = new TFormDinGrid($this
-                                   ,'gd.$table'      // id do gride
-                                   ,$key.Message::FIELDS_TABLE_VIEW.$table   // titulo do gride
-                                   ,$listFieldsTable 	      // array de dados
-                                   );
-
-                $this->datagrid = $grid->show();
-                $panelGrid = $grid->getPanelGroupGrid();
-                $this->form->addContent([$panelGrid]);
-                */
             }
+            }
+
+            if (TSysgenSession::getValue(TableInfo::GEN_INITIAL_MIGRATION) === 'Y' && !empty($tablesSchemaMap)) {
+                TGeneratorHelper::createFileInitialMigration($tablesSchemaMap);
+                $html->add('<br>'.TGeneratorHelper::showMsg(true, 'Migration inicial de schema (app/database/migrations/V002CreateInitialSchema.php) criada com sucesso!'));
+            }
+
+            if ($tpSystem != TGeneratorHelper::TP_SYSTEM_REST) {
+                $mdConfig = TSysgenSession::getValue(TableInfo::MASTER_DETAIL_CONFIG);
+                $mdMode   = TSysgenSession::getValue(TableInfo::MASTER_DETAIL_MODE) ?: TCreateMasterDetailForm::MODE_DATAGRID;
+                $mdFiles  = TGeneratorHelper::createFilesMasterDetailFromConfig($mdConfig, $allFieldsByTable, $mdMode);
+                foreach ($mdFiles as $mdFile) {
+                    $html->add('<br>'.TGeneratorHelper::showMsg(true, 'Formulário Mestre-Detalhe criado: '.$mdFile));
+                }
             }
 
 

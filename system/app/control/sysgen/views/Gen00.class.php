@@ -66,6 +66,10 @@ class Gen00 extends TPage
                     TableInfo::TP_FORM_STYLE_ADIANTI => 'Adianti Nativo (TLabel)'
                 );
                 $frm->addRadioField(TableInfo::TP_FORM_STYLE, 'Estilo dos Campos do Formulário:', true, $listTpFormStyle, false, true, TableInfo::TP_FORM_STYLE_FORMDIN, 2, null, null, null, false);
+
+                $listSimNao = array('Y'=>'Sim','N'=>'Não');
+                $frm->addRadioField(TableInfo::GEN_REPORT_TABLES, 'Gerar Relatórios (TTableWriter) também para tabelas comuns:', true, $listSimNao, false, true, 'N', 2, null, null, null, false);
+                $frm->addRadioField(TableInfo::GEN_INITIAL_MIGRATION, 'Gerar Migration inicial de schema (V002CreateInitialSchema.php):', true, $listSimNao, false, true, 'Y', 2, null, null, null, false);
             //$frm->closeGroup();
 
             $frm->addGroupField('gpx3', Message::GEN00_GPX3_TITLE);
@@ -152,6 +156,8 @@ class Gen00 extends TPage
             TSession::setValue(TableInfo::TP_GRID_FROM_LIST,RequestHelper::get(TableInfo::TP_GRID_FROM_LIST));
             TSession::setValue(TableInfo::TP_PERSISTENCE,RequestHelper::get(TableInfo::TP_PERSISTENCE));
             TSession::setValue(TableInfo::TP_FORM_STYLE,RequestHelper::get(TableInfo::TP_FORM_STYLE));
+            TSession::setValue(TableInfo::GEN_REPORT_TABLES,RequestHelper::get(TableInfo::GEN_REPORT_TABLES));
+            TSession::setValue(TableInfo::GEN_INITIAL_MIGRATION,RequestHelper::get(TableInfo::GEN_INITIAL_MIGRATION));
             TSession::setValue('EASYLABEL',RequestHelper::get('EASYLABEL'));
             AdiantiCoreApplication::loadPage('Gen01');
         } catch (Exception $e) {
