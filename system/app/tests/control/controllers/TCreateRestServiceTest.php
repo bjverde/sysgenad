@@ -63,4 +63,18 @@ class TCreateRestServiceTest extends TestCase
         $this->assertStringContainsString('TipoClienteRestService', $block);
         $this->assertStringContainsString('ProdutoRestService', $block);
     }
+
+    public function testBuildRestSecureTemplateSupportsBasicRestKeyAndJwtBearer()
+    {
+        $template = TCreateRestService::buildRestSecureTemplate();
+
+        $this->assertStringContainsString('class AdiantiRestServer', $template);
+        $this->assertStringContainsString('::REST_KEY', $template);
+        $this->assertStringContainsString("['general']['rest_key']", $template);
+        $this->assertStringContainsString('Basic ', $template);
+        $this->assertStringContainsString('Bearer ', $template);
+        $this->assertStringContainsString('ApplicationAuthenticationRestService::validateToken($jwt)', $template);
+        $this->assertStringContainsString("AdiantiCoreApplication::execute(\$class, \$method, \$request, 'rest')", $template);
+        $this->assertStringNotContainsString('?>', $template);
+    }
 }

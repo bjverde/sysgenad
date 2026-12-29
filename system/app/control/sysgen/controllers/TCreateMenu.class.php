@@ -143,4 +143,99 @@ class TCreateMenu extends TCreateFileContent
             return $this->getLinesString();
         }
     }
+    //--------------------------------------------------------------------------------------
+    /**
+     * Gera o conteúdo de menu-top.xml (atalhos na barra superior conforme adianti-menuxml).
+     *
+     * @param bool $print
+     * @param int  $maxShortcuts
+     * @return string|void
+     */
+    public function showMenuTop($print = false, $maxShortcuts = 5)
+    {
+        $lines = [];
+        $lines[] = '<menu>';
+        $lines[] = ESP."<menuitem label='_t{Home}'>";
+        $lines[] = ESP.ESP.'<icon>fas:home fa-fw</icon>';
+        $lines[] = ESP.ESP.'<action>WelcomeView</action>';
+        $lines[] = ESP.ESP."<title>_t{Home}</title>";
+        $lines[] = ESP.ESP.'<mobile>N</mobile>';
+        $lines[] = ESP.'</menuitem>';
+
+        if (!empty($this->listTableNames['TABLE_NAME']) && is_array($this->listTableNames['TABLE_NAME'])) {
+            $count = 0;
+            foreach ($this->listTableNames['TABLE_NAME'] as $key => $table) {
+                $tableType = strtoupper($this->listTableNames['TABLE_TYPE'][$key] ?? TableInfo::TB_TYPE_TABLE);
+                if ($tableType !== TableInfo::TB_TYPE_TABLE) {
+                    continue;
+                }
+                if ($count >= $maxShortcuts) {
+                    break;
+                }
+                $label  = $this->formatMenuLabel($table);
+                $action = TGeneratorHelper::toPascalCase($table).'FormList';
+                $lines[] = ESP."<menuitem label='".$label."'>";
+                $lines[] = ESP.ESP.'<icon>fas:table fa-fw</icon>';
+                $lines[] = ESP.ESP.'<action>'.$action.'</action>';
+                $lines[] = ESP.ESP.'<title>'.$label.'</title>';
+                $lines[] = ESP.ESP.'<mobile>N</mobile>';
+                $lines[] = ESP.'</menuitem>';
+                $count++;
+            }
+        }
+
+        $lines[] = '</menu>';
+        $content = implode(EOL, $lines);
+        if ($print) {
+            echo $content;
+        } else {
+            return $content;
+        }
+    }
+    //--------------------------------------------------------------------------------------
+    /**
+     * Gera o conteúdo de menu-public.xml (menu da área pública conforme adianti-menuxml).
+     *
+     * @param bool $print
+     * @return string|void
+     */
+    public function showMenuPublic($print = false)
+    {
+        $lines = [
+            '<menu>',
+            ESP."<menuitem label='_t{Home}'>",
+            ESP.ESP.'<icon>fas:home fa-fw</icon>',
+            ESP.ESP.'<action>WelcomeView</action>',
+            ESP.'</menuitem>',
+            ESP."<menuitem label='_t{Login}'>",
+            ESP.ESP.'<icon>fas:sign-in-alt fa-fw</icon>',
+            ESP.ESP.'<action>LoginForm</action>',
+            ESP.'</menuitem>',
+            '</menu>',
+        ];
+        $content = implode(EOL, $lines);
+        if ($print) {
+            echo $content;
+        } else {
+            return $content;
+        }
+    }
+    //--------------------------------------------------------------------------------------
+    public function saveMenuTop($maxShortcuts = 5)
+    {
+        $dir = $this->getFilePath();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        return file_put_contents($dir.'menu-top.xml', $this->showMenuTop(false, $maxShortcuts)) !== false;
+    }
+    //--------------------------------------------------------------------------------------
+    public function saveMenuPublic()
+    {
+        $dir = $this->getFilePath();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        return file_put_contents($dir.'menu-public.xml', $this->showMenuPublic(false)) !== false;
+    }
 }

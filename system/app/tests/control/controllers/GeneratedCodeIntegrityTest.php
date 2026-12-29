@@ -93,6 +93,7 @@ class GeneratedCodeIntegrityTest extends TestCase
 
         $rest = new TCreateRestService('service', 'produto', $this->sampleCols);
         $this->assertValidPhpSyntax($rest->show(false), 'TCreateRestService');
+        $this->assertValidPhpSyntax(TCreateRestService::buildRestSecureTemplate(), 'rest-secure.php.dist');
 
         $permMig = new TCreatePermissionMigration();
         $permMig->setListTableNames($listTables);

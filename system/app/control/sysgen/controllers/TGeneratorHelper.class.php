@@ -193,13 +193,24 @@ class TGeneratorHelper
         }
         $htaccessContent = TCreateRestService::buildHtaccessRestBlock($listTable);
         file_put_contents($pathFolder.DS.'rest-routes.htaccess', $htaccessContent);
+
+        $rootPath = self::getPathNewSystem();
+        if (!is_dir($rootPath)) {
+            mkdir($rootPath, 0777, true);
+        }
+        $restSecureContent = TCreateRestService::buildRestSecureTemplate();
+        file_put_contents($rootPath.DS.'rest-secure.php.dist', $restSecureContent);
     }
     
-    public static function createFileMenu($listTable)
+    public static function createFileMenu($listTable, $generateAuxiliaryMenus = false)
     {
         $file = new TCreateMenu();
         $file->setListTableNames($listTable);
         $file->saveFile();
+        if ($generateAuxiliaryMenus) {
+            $file->saveMenuTop();
+            $file->saveMenuPublic();
+        }
     }
 
     public static function createFilePermissionsSql($listTable)

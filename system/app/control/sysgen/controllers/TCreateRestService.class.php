@@ -126,6 +126,86 @@ class TCreateRestService extends TCreateFileContent
         return implode(EOL, $lines);
     }
     //--------------------------------------------------------------------------------------
+    /**
+     * Gera o template de rest-secure.php (JWT / Bearer / Basic + REST_KEY por classe)
+     * conforme a skill adianti-rest.
+     *
+     * @return string
+     */
+    public static function buildRestSecureTemplate()
+    {
+        $lines = [
+            '<?php',
+            '/**',
+            ' * Servidor REST Seguro gerado pelo SysGenAd (padrão adianti-rest).',
+            ' * Renomeie este arquivo para rest.php na raiz do sistema Adianti.',
+            ' * Suporta:',
+            ' *  - Authorization: Basic <REST_KEY da classe ou rest_key global>',
+            ' *  - Authorization: Bearer <JWT emitido por ApplicationAuthenticationRestService::getToken>',
+            ' */',
+            'header(\'Content-Type: application/json; charset=utf-8\');',
+            'require_once \'init.php\';',
+            '',
+            'class AdiantiRestServer',
+            '{',
+            ESP.'public static function run($request)',
+            ESP.'{',
+            ESP.ESP.'$ini      = AdiantiApplicationConfig::get();',
+            ESP.ESP.'$input    = json_decode(file_get_contents(\'php://input\'), true);',
+            ESP.ESP.'$request  = array_merge($request, (array) $input);',
+            ESP.ESP.'$class    = isset($request[\'class\'])  ? $request[\'class\']  : \'\';',
+            ESP.ESP.'$method   = isset($request[\'method\']) ? $request[\'method\'] : \'\';',
+            ESP.ESP.'$headers  = AdiantiCoreApplication::getHeaders();',
+            ESP.ESP.'$response = null;',
+            '',
+            ESP.ESP.'try {',
+            ESP.ESP.ESP.'$headers = array_change_key_case($headers, CASE_LOWER);',
+            ESP.ESP.ESP.'$isAuthEndpoint = ($class === \'ApplicationAuthenticationRestService\' && $method === \'getToken\');',
+            '',
+            ESP.ESP.ESP.'if (!$isAuthEndpoint) {',
+            ESP.ESP.ESP.ESP.'if (empty($headers[\'authorization\'])) {',
+            ESP.ESP.ESP.ESP.ESP.'http_response_code(401);',
+            ESP.ESP.ESP.ESP.ESP.'throw new Exception(\'Authorization header required\');',
+            ESP.ESP.ESP.ESP.'}',
+            '',
+            ESP.ESP.ESP.ESP.'$authHeader = trim($headers[\'authorization\']);',
+            ESP.ESP.ESP.ESP.'if (stripos($authHeader, \'Basic \') === 0) {',
+            ESP.ESP.ESP.ESP.ESP.'$token = trim(substr($authHeader, 6));',
+            ESP.ESP.ESP.ESP.ESP.'$classRestKey = (class_exists($class) && defined($class.\'::REST_KEY\')) ? constant($class.\'::REST_KEY\') : null;',
+            ESP.ESP.ESP.ESP.ESP.'$expectedKey  = !empty($classRestKey) ? $classRestKey : ($ini[\'general\'][\'rest_key\'] ?? \'\');',
+            ESP.ESP.ESP.ESP.ESP.'if (empty($expectedKey) || !hash_equals((string) $expectedKey, (string) $token)) {',
+            ESP.ESP.ESP.ESP.ESP.ESP.'http_response_code(401);',
+            ESP.ESP.ESP.ESP.ESP.ESP.'throw new Exception(\'Invalid Basic REST key\');',
+            ESP.ESP.ESP.ESP.ESP.'}',
+            ESP.ESP.ESP.ESP.'} elseif (stripos($authHeader, \'Bearer \') === 0) {',
+            ESP.ESP.ESP.ESP.ESP.'$jwt = trim(substr($authHeader, 7));',
+            ESP.ESP.ESP.ESP.ESP.'ApplicationAuthenticationRestService::validateToken($jwt);',
+            ESP.ESP.ESP.ESP.'} else {',
+            ESP.ESP.ESP.ESP.ESP.'http_response_code(401);',
+            ESP.ESP.ESP.ESP.ESP.'throw new Exception(\'Unsupported Authorization scheme\');',
+            ESP.ESP.ESP.ESP.'}',
+            ESP.ESP.ESP.'}',
+            '',
+            ESP.ESP.ESP.'$response = AdiantiCoreApplication::execute($class, $method, $request, \'rest\');',
+            ESP.ESP.ESP.'if (is_array($response)) {',
+            ESP.ESP.ESP.ESP.'array_walk_recursive($response, [\'AdiantiStringConversion\', \'assureUnicode\']);',
+            ESP.ESP.ESP.'}',
+            ESP.ESP.ESP.'return json_encode([\'status\' => \'success\', \'data\' => $response]);',
+            ESP.ESP.'} catch (Exception $e) {',
+            ESP.ESP.ESP.'if (http_response_code() === 200) {',
+            ESP.ESP.ESP.ESP.'http_response_code(500);',
+            ESP.ESP.ESP.'}',
+            ESP.ESP.ESP.'return json_encode([\'status\' => \'error\', \'data\' => $e->getMessage()]);',
+            ESP.ESP.'}',
+            ESP.'}',
+            '}',
+            '',
+            'print AdiantiRestServer::run($_REQUEST);',
+        ];
+
+        return implode(EOL, $lines);
+    }
+    //--------------------------------------------------------------------------------------
     public function show($print = false)
     {
         $attrs = $this->getExposedAttributes();

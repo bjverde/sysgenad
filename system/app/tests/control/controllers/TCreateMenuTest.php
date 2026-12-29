@@ -212,4 +212,34 @@ class TCreateMenuTest extends TestCase
         $this->assertStringContainsString('<action>SpCalculoForm</action>', $output);
         $this->assertStringNotContainsString('<icon>fa:', $output);
     }
+
+    public function testShowMenuTopGeneratesValidXmlWithShortcuts()
+    {
+        TSysgenSession::setValue('EASYLABEL', 'N');
+        $listTables = [
+            'TABLE_NAME' => ['tipo_cliente', 'produto', 'vw_resumo'],
+            'TABLE_TYPE' => [TableInfo::TB_TYPE_TABLE, TableInfo::TB_TYPE_TABLE, TableInfo::TB_TYPE_VIEW],
+        ];
+        $this->createMenu->setListTableNames($listTables);
+        $output = $this->createMenu->showMenuTop(false);
+
+        $this->assertStringContainsString('<action>WelcomeView</action>', $output);
+        $this->assertStringContainsString('<action>TipoClienteFormList</action>', $output);
+        $this->assertStringContainsString('<action>ProdutoFormList</action>', $output);
+        $this->assertStringNotContainsString('VwResumoFormList', $output);
+        $this->assertStringContainsString('<title>tipo_cliente</title>', $output);
+        $this->assertStringContainsString('<mobile>N</mobile>', $output);
+        $this->assertNotFalse(simplexml_load_string($output));
+    }
+
+    public function testShowMenuPublicGeneratesValidXml()
+    {
+        $output = $this->createMenu->showMenuPublic(false);
+
+        $this->assertStringContainsString('<action>WelcomeView</action>', $output);
+        $this->assertStringContainsString('<action>LoginForm</action>', $output);
+        $this->assertStringContainsString("label='_t{Home}'", $output);
+        $this->assertStringContainsString("label='_t{Login}'", $output);
+        $this->assertNotFalse(simplexml_load_string($output));
+    }
 }
