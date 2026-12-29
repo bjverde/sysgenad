@@ -706,8 +706,8 @@ class TGeneratorHelper
     public static function getListFKTypeScreenReferenced()
     {
         $array = array();
-        $array[TCreateForm::FORM_FKTYPE_SELECT] = 'Select Field';
-        $array[TCreateForm::FORM_FKTYPE_AUTOCOMPLETE] = 'Autocomplet';
+        $array[TCreateForm::FORM_FKTYPE_AUTOCOMPLETE] = 'TDBUniqueSearch (Padrão)';
+        $array[TCreateForm::FORM_FKTYPE_SELECT] = 'TDBCombo (Lista Pequena)';
         //$array[] = 'Search On-line';
         //$array[] = 'Select Field + Crud';
         return $array;

@@ -67,7 +67,9 @@ class TCreateFormListTest extends TestCase
         $this->assertStringContainsString("\$this->setActiveRecord('Item');", $output);
         $this->assertStringContainsString("\$this->addFilterField('dt_criacao', '>=', 'dt_criacao_ini');", $output);
         $this->assertStringContainsString("\$this->addFilterField('dt_criacao', '<=', 'dt_criacao_fim');", $output);
-        $this->assertStringContainsString("new TDBCombo('categoria_id', 'maindatabase', 'Categoria', 'id', 'nome')", $output);
+        $this->assertStringContainsString("new TDBUniqueSearch('categoria_id', 'maindatabase', 'Categoria', 'id', 'nome')", $output);
+        $this->assertStringContainsString("\$categoria_id->setMinLength(2);", $output);
+        $this->assertStringContainsString("\$categoria_id->setMask('{id} - {nome}');", $output);
         $this->assertStringContainsString("new BootstrapDatagridWrapper(new TDataGrid);", $output);
         $this->assertStringContainsString("new TDataGridColumn('categoria->nome'", $output);
         $this->assertStringContainsString('TFormDinGridTransformer::gridDate($value, $object, $row);', $output);
@@ -104,6 +106,22 @@ class TCreateFormListTest extends TestCase
 
         $this->assertStringNotContainsString('$this->datagrid->enableSearch', $output);
         $this->assertStringNotContainsString('addHeaderWidget', $output);
+    }
+
+    public function testShowUsesDetectedDisplayColumnForFkInFilterAndGrid()
+    {
+        $this->create->setReferencedTablesColumns([
+            'categoria' => [
+                'COLUMN_NAME' => ['id', 'descricao', 'created_at'],
+                'DATA_TYPE'   => ['int', 'varchar', 'datetime'],
+            ],
+        ]);
+        $output = $this->create->show(false);
+
+        $this->assertStringContainsString("new TDBUniqueSearch('categoria_id', 'maindatabase', 'Categoria', 'id', 'descricao')", $output);
+        $this->assertStringContainsString("\$categoria_id->setMask('{id} - {descricao}');", $output);
+        $this->assertStringContainsString("new TDataGridColumn('categoria->descricao'", $output);
+        $this->assertStringContainsString("categoria->descricao", $output);
     }
 
     public function testShowForViewIsStrictlyReadOnly()

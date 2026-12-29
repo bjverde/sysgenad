@@ -260,7 +260,9 @@ class TCreateFormTest extends TestCase
 		$form->setTableType(TableInfo::TB_TYPE_TABLE);
 		$outputFormDin = $form->show(false);
 
-		$this->assertStringContainsString("new TDBCombo('tipo_cliente_id', 'maindatabase', 'TipoCliente', 'id', 'nome')", $outputFormDin);
+		$this->assertStringContainsString("new TDBUniqueSearch('tipo_cliente_id', 'maindatabase', 'TipoCliente', 'id', 'nome')", $outputFormDin);
+		$this->assertStringContainsString("\$tipo_cliente_id->setMinLength(2);", $outputFormDin);
+		$this->assertStringContainsString("\$tipo_cliente_id->setMask('{id} - {nome}');", $outputFormDin);
 		$this->assertStringContainsString("new TNumeric('vl_limite', 2, ',', '.')", $outputFormDin);
 		$this->assertStringContainsString("->setUseSwitch(true);", $outputFormDin);
 		$this->assertStringContainsString("new TDate('dt_nasc')", $outputFormDin);
@@ -288,5 +290,59 @@ class TCreateFormTest extends TestCase
 		$outputProc = $this->create->show(false);
 		$this->assertStringContainsString('public function onExecute($param)', $outputProc);
 		$this->assertStringContainsString("_t('Execute')", $outputProc);
+	}
+
+	public function testFkUsesTDBComboOnlyWhenExplicitlyConfiguredAndDetectsDisplayColumn(){
+		$listColumnsProperties = [
+			'COLUMN_NAME' => ['id', 'uf_id', 'empresa_id', 'setor_id'],
+			'DATA_TYPE'   => ['int', 'int', 'int', 'int'],
+			'FORMDIN_TYPE' => [
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+			],
+			'CHAR_MAX' => [null, null, null, null],
+			'REQUIRED' => ['true', 'true', 'true', 'false'],
+			TableInfo::KEY_TYPE => [TableInfo::KEY_TYPE_PK, TableInfo::KEY_TYPE_FK, TableInfo::KEY_TYPE_FK, TableInfo::KEY_TYPE_FK],
+			'REFERENCED_TABLE_NAME'  => [null, 'uf', 'empresa', 'setor'],
+			'REFERENCED_COLUMN_NAME' => [null, 'id_uf', 'id', 'id'],
+			TableInfo::FK_TYPE_SCREEN_REFERENCED => [null, TCreateFormGeneric::FORM_FKTYPE_SELECT, null, null],
+		];
+
+		TSysgenSession::setValue('FieldsTableSelected', [
+			[
+				'TABLE_NAME'  => ['uf', 'uf'],
+				'COLUMN_NAME' => ['id_uf', 'sigla'],
+				'DATA_TYPE'   => ['int', 'char(2)'],
+			],
+			[
+				'TABLE_NAME'  => ['empresa', 'empresa'],
+				'COLUMN_NAME' => ['id', 'razao_social'],
+				'DATA_TYPE'   => ['int', 'varchar(120)'],
+			],
+			[
+				'TABLE_NAME'  => ['setor', 'setor'],
+				'COLUMN_NAME' => ['id', 'codigo_setor'],
+				'DATA_TYPE'   => ['int', 'varchar(40)'],
+			],
+		]);
+
+		try {
+			$form = new TCreateForm('views', 'colaborador', $listColumnsProperties);
+			$form->setTableType(TableInfo::TB_TYPE_TABLE);
+			$output = $form->show(false);
+
+			$this->assertStringContainsString("new TDBCombo('uf_id', 'maindatabase', 'Uf', 'id_uf', 'sigla')", $output);
+			$this->assertStringContainsString("new TDBUniqueSearch('empresa_id', 'maindatabase', 'Empresa', 'id', 'razao_social')", $output);
+			$this->assertStringContainsString("\$empresa_id->setMask('{id} - {razao_social}');", $output);
+			$this->assertStringContainsString("new TDBUniqueSearch('setor_id', 'maindatabase', 'Setor', 'id', 'codigo_setor')", $output);
+
+			$fkLabels = TGeneratorHelper::getListFKTypeScreenReferenced();
+			$this->assertSame('TDBUniqueSearch (Padrão)', $fkLabels[TCreateForm::FORM_FKTYPE_AUTOCOMPLETE]);
+			$this->assertSame('TDBCombo (Lista Pequena)', $fkLabels[TCreateForm::FORM_FKTYPE_SELECT]);
+		} finally {
+			TSysgenSession::setValue('FieldsTableSelected', null);
+		}
 	}
 }

@@ -62,7 +62,7 @@ class TCreateFormList extends TCreateFormGeneric
                 $refTable = $this->getColumnsPropertieReferencedTable($colIdx);
                 if ($keyType === TableInfo::KEY_TYPE_FK && !empty($refTable)) {
                     $relName = $this->getRelationNameFromFk($colName, $refTable);
-                    $cols[] = $relName.'->nome';
+                    $cols[] = $relName.'->'.$this->detectDisplayColumn($refTable);
                 } else {
                     $cols[] = $colName;
                 }
@@ -146,7 +146,7 @@ class TCreateFormList extends TCreateFormGeneric
                 $displayField = $colName;
                 if ($keyType === TableInfo::KEY_TYPE_FK && !empty($refTable)) {
                     $relName = $this->getRelationNameFromFk($colName, $refTable);
-                    $displayField = $relName.'->nome';
+                    $displayField = $relName.'->'.$this->detectDisplayColumn($refTable);
                     $align = 'left';
                 }
 

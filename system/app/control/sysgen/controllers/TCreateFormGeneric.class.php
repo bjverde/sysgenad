@@ -30,6 +30,7 @@ class TCreateFormGeneric extends TCreateFileContent
     private $dtView;
     private $dtDb;
     private $formStyle = null;
+    private $referencedTablesColumns = [];
     
     const FORMDIN_TYPE_DATE = 'DATE';
     const FORMDIN_TYPE_DATETIME = 'DATETIME';
@@ -288,6 +289,100 @@ class TCreateFormGeneric extends TCreateFileContent
         return "TFormDinLabelField::getObjTLabel('".$safeLabel."', ".$reqStr.")";
     }
     //--------------------------------------------------------------------------------------
+    public function setReferencedTablesColumns(array $referencedTablesColumns)
+    {
+        $this->referencedTablesColumns = $referencedTablesColumns;
+    }
+    //--------------------------------------------------------------------------------------
+    protected function getColumnsPropertieReferencedColumn($key)
+    {
+        $list = $this->getListColumnsProperties();
+        if (isset($list['REFERENCED_COLUMN_NAME'][$key]) && !empty($list['REFERENCED_COLUMN_NAME'][$key])) {
+            return $list['REFERENCED_COLUMN_NAME'][$key];
+        }
+        return 'id';
+    }
+    //--------------------------------------------------------------------------------------
+    /**
+     * Detecta automaticamente a melhor coluna descritiva da tabela referenciada para exibição
+     * em TDBUniqueSearch / TDBCombo / TDataGridColumn, evitando hardcode de 'nome'.
+     *
+     * @param string     $refTable
+     * @param array|null $refTableColumns
+     * @return string
+     */
+    public function detectDisplayColumn($refTable, $refTableColumns = null)
+    {
+        $refLower = strtolower((string) $refTable);
+        $tableCols = $refTableColumns;
+
+        if ($tableCols === null && !empty($this->referencedTablesColumns)) {
+            foreach ($this->referencedTablesColumns as $tblName => $cols) {
+                if (strtolower((string) $tblName) === $refLower) {
+                    $tableCols = $cols;
+                    break;
+                }
+            }
+        }
+
+        if ($tableCols === null) {
+            $sessionTables = TSysgenSession::getValue('FieldsTableSelected');
+            if (is_array($sessionTables)) {
+                foreach ($sessionTables as $tblMeta) {
+                    $metaTableName = $tblMeta['TABLE_NAME'][0] ?? null;
+                    if ($metaTableName !== null && strtolower((string) $metaTableName) === $refLower) {
+                        $tableCols = $tblMeta;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!is_array($tableCols) || empty($tableCols['COLUMN_NAME']) || !is_array($tableCols['COLUMN_NAME'])) {
+            return 'nome';
+        }
+
+        $columns   = $tableCols['COLUMN_NAME'];
+        $dataTypes = $tableCols['DATA_TYPE'] ?? [];
+
+        // 1. Prioridade por nomes descritivos canônicos
+        $priorityNames = [
+            'nome', 'name', 'descricao', 'description', 'titulo', 'title',
+            'razao_social', 'nome_fantasia', 'sigla', 'label',
+        ];
+        foreach ($priorityNames as $preferred) {
+            foreach ($columns as $col) {
+                if (strtolower((string) $col) === $preferred) {
+                    return $col;
+                }
+            }
+        }
+
+        // 2. Prioridade por prefixos descritivos comuns (FormDin/legado)
+        foreach ($columns as $col) {
+            $lower = strtolower((string) $col);
+            if (!self::isAutoAuditColumn($lower) && preg_match('/^(nm_|no_|ds_|de_|tx_)/', $lower)) {
+                return $col;
+            }
+        }
+
+        // 3. Primeira coluna textual (varchar/char/text) não-auditoria
+        $textTypes = ['varchar', 'nvarchar', 'char', 'nchar', 'character varying', 'character', 'text', 'tinytext', 'mediumtext', 'string'];
+        foreach ($columns as $idx => $col) {
+            $lower = strtolower((string) $col);
+            if (self::isAutoAuditColumn($lower)) {
+                continue;
+            }
+            $type = strtolower((string) ($dataTypes[$idx] ?? ''));
+            $baseType = preg_replace('/\(.*/', '', trim($type));
+            if (in_array($baseType, $textTypes, true)) {
+                return $col;
+            }
+        }
+
+        return 'nome';
+    }
+    //--------------------------------------------------------------------------------------
     protected function buildFieldSpec($key, $columnName, $isSearchForm = false)
     {
         $varName     = '$'.strtolower($columnName);
@@ -302,14 +397,17 @@ class TCreateFormGeneric extends TCreateFileContent
         $size = "'100%'";
 
         if ($keyType === TableInfo::KEY_TYPE_FK && !empty($refTable)) {
-            $refClass = $this->getTableRefCC($refTable);
-            $fkScreen = $this->getFkTypeScreenReferenced($key);
-            if ($fkScreen === self::FORM_FKTYPE_AUTOCOMPLETE) {
-                $instantiation = $varName." = new TDBUniqueSearch('".$columnName."', 'maindatabase', '".$refClass."', 'id', 'nome');";
-                $configs[] = $varName.'->setMinLength(2);';
-            } else {
-                $instantiation = $varName." = new TDBCombo('".$columnName."', 'maindatabase', '".$refClass."', 'id', 'nome');";
+            $refClass   = $this->getTableRefCC($refTable);
+            $refPk      = $this->getColumnsPropertieReferencedColumn($key);
+            $refDisplay = $this->detectDisplayColumn($refTable);
+            $fkScreen   = $this->getFkTypeScreenReferenced($key);
+            if ($fkScreen === self::FORM_FKTYPE_SELECT) {
+                $instantiation = $varName." = new TDBCombo('".$columnName."', 'maindatabase', '".$refClass."', '".$refPk."', '".$refDisplay."');";
                 $configs[] = $varName.'->enableSearch();';
+            } else {
+                $instantiation = $varName." = new TDBUniqueSearch('".$columnName."', 'maindatabase', '".$refClass."', '".$refPk."', '".$refDisplay."');";
+                $configs[] = $varName.'->setMinLength(2);';
+                $configs[] = $varName."->setMask('{".$refPk."} - {".$refDisplay."}');";
             }
         } elseif ($this->isBooleanColumn($key)) {
             $instantiation = $varName." = new TRadioGroup('".$columnName."');";
