@@ -88,6 +88,9 @@ class GeneratedCodeIntegrityTest extends TestCase
         $list->setTableType(TableInfo::TB_TYPE_TABLE);
         $this->assertValidPhpSyntax($list->show(false), 'TCreateFormList');
 
+        $list->addRowAction('action_view', 'ProdutoView', 'onView', 'Visualizar', 'fas:eye #3B82F6');
+        $this->assertValidPhpSyntax($list->show(false), 'TCreateFormList (ActionGroup)');
+
         $rest = new TCreateRestService('service', 'produto', $this->sampleCols);
         $this->assertValidPhpSyntax($rest->show(false), 'TCreateRestService');
 

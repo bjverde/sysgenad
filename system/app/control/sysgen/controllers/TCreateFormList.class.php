@@ -12,6 +12,10 @@
 
 class TCreateFormList extends TCreateFormGeneric
 {
+    private $extraRowActions = [];
+    private $useActionGroup = null;
+    private $enableQuickSearch = true;
+
     /**
      * Create file FormList from a table info
      * @param string $pathFolder   - folder path to create file
@@ -23,6 +27,48 @@ class TCreateFormList extends TCreateFormGeneric
         parent::__construct($pathFolder, $tableName, $listColumnsProperties);
         $this->setTableRefClassForm($this->getTableRefCC($tableName).'FormList');
         $this->setFileName($this->getTableRefClassForm().'.class.php');
+    }
+    //--------------------------------------------------------------------------------------
+    public function addRowAction($varName, $targetClass, $targetMethod, $label, $icon, $keyParam = 'key')
+    {
+        $this->extraRowActions[] = [
+            'var'    => $varName,
+            'class'  => $targetClass,
+            'method' => $targetMethod,
+            'label'  => $label,
+            'icon'   => $icon,
+            'param'  => $keyParam,
+        ];
+    }
+    //--------------------------------------------------------------------------------------
+    public function setUseActionGroup($useActionGroup)
+    {
+        $this->useActionGroup = (bool) $useActionGroup;
+    }
+    //--------------------------------------------------------------------------------------
+    public function setEnableQuickSearch($enableQuickSearch)
+    {
+        $this->enableQuickSearch = (bool) $enableQuickSearch;
+    }
+    //--------------------------------------------------------------------------------------
+    public function getSearchableColumns()
+    {
+        $pkCol = $this->listColumnsProperties['COLUMN_NAME'][0] ?? $this->getPrimaryKeyTable();
+        $cols = [$pkCol];
+        if ($this->validateListColumnsName()) {
+            foreach ($this->getListColunnsName() as $key => $colName) {
+                $colIdx   = $key + 1;
+                $keyType  = $this->getColumnsPropertieKeyType($colIdx);
+                $refTable = $this->getColumnsPropertieReferencedTable($colIdx);
+                if ($keyType === TableInfo::KEY_TYPE_FK && !empty($refTable)) {
+                    $relName = $this->getRelationNameFromFk($colName, $refTable);
+                    $cols[] = $relName.'->nome';
+                } else {
+                    $cols[] = $colName;
+                }
+            }
+        }
+        return $cols;
     }
     //--------------------------------------------------------------------------------------
     public function getSqlOperatorsByType($formDinType)
@@ -136,6 +182,48 @@ class TCreateFormList extends TCreateFormGeneric
         }
     }
     //--------------------------------------------------------------------------------------
+    public function addRowActions($qtdTab, $pkCol)
+    {
+        if ($this->getTableType() === TableInfo::TB_TYPE_VIEW) {
+            return;
+        }
+
+        $totalActions = 2 + count($this->extraRowActions);
+        $shouldGroup  = ($this->useActionGroup !== null) ? $this->useActionGroup : ($totalActions > 2);
+
+        $this->addLine($qtdTab.'$action_edit = new TDataGridAction([\''.$this->getTableRefClass().'Form\', \'onEdit\'], [\'key\' => \'{'.$pkCol.'}\']);');
+        foreach ($this->extraRowActions as $extra) {
+            $target = ($extra['class'] === '$this') ? '$this' : '\''.$extra['class'].'\'';
+            $this->addLine($qtdTab.'$'.$extra['var'].' = new TDataGridAction(['.$target.', \''.$extra['method'].'\'], [\''.$extra['param'].'\' => \'{'.$pkCol.'}\']);');
+        }
+        $this->addLine($qtdTab.'$action_del  = new TDataGridAction([$this, \'onDelete\'], [\'key\' => \'{'.$pkCol.'}\']);');
+
+        if ($shouldGroup) {
+            $this->addLine($qtdTab.'$action_edit->setLabel(_t(\'Edit\'));');
+            $this->addLine($qtdTab.'$action_edit->setImage(\'far:edit #478fca\');');
+            foreach ($this->extraRowActions as $extra) {
+                $this->addLine($qtdTab.'$'.$extra['var'].'->setLabel(\''.addslashes($extra['label']).'\');');
+                $this->addLine($qtdTab.'$'.$extra['var'].'->setImage(\''.$extra['icon'].'\');');
+            }
+            $this->addLine($qtdTab.'$action_del->setLabel(_t(\'Delete\'));');
+            $this->addLine($qtdTab.'$action_del->setImage(\'fas:trash-alt #dd5a43\');');
+            $this->addBlankLine();
+            $this->addLine($qtdTab.'$action_group = new TDataGridActionGroup(_t(\'Actions\'), \'fas:th\');');
+            $this->addLine($qtdTab.'$action_group->addHeader(_t(\'Options\'));');
+            $this->addLine($qtdTab.'$action_group->addAction($action_edit);');
+            foreach ($this->extraRowActions as $extra) {
+                $this->addLine($qtdTab.'$action_group->addAction($'.$extra['var'].');');
+            }
+            $this->addLine($qtdTab.'$action_group->addSeparator();');
+            $this->addLine($qtdTab.'$action_group->addAction($action_del);');
+            $this->addLine($qtdTab.'$this->datagrid->addActionGroup($action_group);');
+        } else {
+            $this->addLine($qtdTab.'$this->datagrid->addAction($action_edit, _t(\'Edit\'), \'far:edit #478fca\');');
+            $this->addLine($qtdTab.'$this->datagrid->addAction($action_del, _t(\'Delete\'), \'fas:trash-alt #dd5a43\');');
+        }
+        $this->addBlankLine();
+    }
+    //--------------------------------------------------------------------------------------
     public function addGrid($qtdTab)
     {
         if ($this->getTableType() === TableInfo::TB_TYPE_PROCEDURE) {
@@ -150,11 +238,14 @@ class TCreateFormList extends TCreateFormGeneric
 
         $this->addColumnsGrid($qtdTab);
 
-        if ($this->getTableType() !== TableInfo::TB_TYPE_VIEW) {
-            $this->addLine($qtdTab.'$action_edit = new TDataGridAction([\''.$this->getTableRefClass().'Form\', \'onEdit\'], [\'key\' => \'{'.$pkCol.'}\']);');
-            $this->addLine($qtdTab.'$action_del  = new TDataGridAction([$this, \'onDelete\'], [\'key\' => \'{'.$pkCol.'}\']);');
-            $this->addLine($qtdTab.'$this->datagrid->addAction($action_edit, _t(\'Edit\'), \'far:edit #478fca\');');
-            $this->addLine($qtdTab.'$this->datagrid->addAction($action_del, _t(\'Delete\'), \'fas:trash-alt #dd5a43\');');
+        $this->addRowActions($qtdTab, $pkCol);
+
+        if ($this->enableQuickSearch) {
+            $searchCols = implode(', ', $this->getSearchableColumns());
+            $this->addLine($qtdTab.'$input_search = new TEntry(\'input_search\');');
+            $this->addLine($qtdTab.'$input_search->placeholder = _t(\'Search\');');
+            $this->addLine($qtdTab.'$input_search->setSize(\'100%\');');
+            $this->addLine($qtdTab.'$this->datagrid->enableSearch($input_search, \''.$searchCols.'\');');
             $this->addBlankLine();
         }
 
@@ -167,6 +258,9 @@ class TCreateFormList extends TCreateFormGeneric
         $this->addBlankLine();
 
         $this->addLine($qtdTab.'$panel = new TPanelGroup;');
+        if ($this->enableQuickSearch) {
+            $this->addLine($qtdTab.'$panel->addHeaderWidget($input_search);');
+        }
         $this->addLine($qtdTab.'$panel->add($this->datagrid)->style = \'overflow-x:auto\';');
         $this->addLine($qtdTab.'$panel->addFooter($this->pageNavigation);');
         $this->addLine($qtdTab.'$panel->addHeaderActionLink(\'CSV\', new TAction([$this, \'exportAsCSV\'], [\'register_state\' => \'false\']), \'fas:file-csv #4CAF50\');');

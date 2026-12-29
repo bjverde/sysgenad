@@ -76,7 +76,34 @@ class TCreateFormListTest extends TestCase
         $this->assertStringContainsString("'exportAsPDF'", $output);
         $this->assertStringContainsString("new TDataGridAction(['ItemForm', 'onEdit']", $output);
         $this->assertStringContainsString("new TAction(['ItemForm', 'onReload'])", $output);
+        $this->assertStringContainsString("\$input_search = new TEntry('input_search');", $output);
+        $this->assertStringContainsString("\$this->datagrid->enableSearch(\$input_search, 'ID_ITEM, categoria->nome, nm_item, vl_preco, dt_criacao');", $output);
+        $this->assertStringContainsString("\$panel->addHeaderWidget(\$input_search);", $output);
+        $this->assertStringNotContainsString('TDataGridActionGroup', $output);
         $this->assertStringNotContainsString('?>', $output);
+    }
+
+    public function testShowUsesActionGroupWhenMoreThanTwoRowActions()
+    {
+        $this->create->addRowAction('action_view', 'ItemView', 'onView', 'Visualizar', 'fas:eye #3B82F6');
+        $output = $this->create->show(false);
+
+        $this->assertStringContainsString("new TDataGridActionGroup(_t('Actions'), 'fas:th')", $output);
+        $this->assertStringContainsString("\$action_group->addHeader(_t('Options'));", $output);
+        $this->assertStringContainsString("\$action_group->addAction(\$action_edit);", $output);
+        $this->assertStringContainsString("\$action_group->addAction(\$action_view);", $output);
+        $this->assertStringContainsString("\$action_group->addSeparator();", $output);
+        $this->assertStringContainsString("\$action_group->addAction(\$action_del);", $output);
+        $this->assertStringContainsString("\$this->datagrid->addActionGroup(\$action_group);", $output);
+    }
+
+    public function testShowCanDisableQuickSearch()
+    {
+        $this->create->setEnableQuickSearch(false);
+        $output = $this->create->show(false);
+
+        $this->assertStringNotContainsString('$this->datagrid->enableSearch', $output);
+        $this->assertStringNotContainsString('addHeaderWidget', $output);
     }
 
     public function testShowForViewIsStrictlyReadOnly()
