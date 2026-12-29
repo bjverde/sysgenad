@@ -24,3 +24,32 @@
 
 ## Arquivos
 - Não use emojis ou caracteres especiais em nomes de arquivos
+
+
+# Diretrizes de Ambiente e Testes
+
+## Diretrizes sobre outro executaveis
+
+### Permissão de Execução:
+* É permitido executar comandos do Git no repositório (`git status`, `git diff`, `git log`, `git checkout`, `git branch`, `git branch`, etc.).
+* É permitido executar comandos com PHP
+
+## Configuração do PHP e Ferramentas
+
+- **PHP Executável (CLI):** `D:\wamp64\bin\php\php8.5.0\php.exe`
+- **PHPUnit Phar:** `D:\wamp64\bin\phpunit\phpunit-13.1.14.phar`
+- **Diretório de Execução dos Testes:** `D:\wamp64\www\adiantiApp\sysgenad`
+
+## Comandos para Execução de Testes
+
+### Executar todos os testes:
+```powershell
+cd D:\wamp64\www\adiantiApp\sysgenad
+& "D:\wamp64\bin\php\php8.5.0\php.exe" "D:\wamp64\bin\phpunit\phpunit-13.1.14.phar"
+```
+
+### Executar com cobertura de código (Code Coverage):
+```powershell
+cd D:\wamp64\www\adiantiApp\sysgenad
+& "D:\wamp64\bin\php\php8.5.0\php.exe" -d xdebug.mode=coverage "D:\wamp64\bin\phpunit\phpunit-13.1.14.phar" --coverage-html app/tests/phpunit-reports/code-coverage --testdox-html app/tests/phpunit-reports/code-report.html
+```
