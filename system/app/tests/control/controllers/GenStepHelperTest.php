@@ -15,4 +15,10 @@ class GenStepHelperTest extends TestCase
         $step = GenStepHelper::getStepPage(GenStepHelper::STEP01);
         $this->assertInstanceOf(TPageStep::class, $step);
     }
+
+    public function testGetMasterDetailStepPageReturnsTPageStep()
+    {
+        $step = GenStepHelper::getMasterDetailStepPage(GenStepHelper::MD_STEP02);
+        $this->assertInstanceOf(TPageStep::class, $step);
+    }
 }

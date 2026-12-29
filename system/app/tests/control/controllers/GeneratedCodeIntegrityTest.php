@@ -110,6 +110,26 @@ class GeneratedCodeIntegrityTest extends TestCase
         $mdList->setMode(TCreateMasterDetailForm::MODE_FIELDLIST);
         $this->assertValidPhpSyntax($mdList->show(false), 'TCreateMasterDetailForm (FieldList)');
 
+        $mdMulti = new TCreateMasterDetailForm('views', 'produto', $this->sampleCols);
+        $mdMulti->addDetail('produto_item', 'produto_id', [
+            'COLUMN_NAME' => ['id', 'produto_id', 'descricao', 'quantidade', 'preco_unitario'],
+            'DATA_TYPE'   => ['int', 'int', 'varchar', 'decimal', 'decimal'],
+        ], TCreateMasterDetailForm::MODE_DATAGRID, [
+            'qty_column'           => 'quantidade',
+            'price_column'         => 'preco_unitario',
+            'total_column'         => 'preco',
+            'change_action_column' => 'descricao',
+        ]);
+        $mdMulti->addDetail('produto_anexo', 'produto_id', [
+            'COLUMN_NAME' => ['id', 'produto_id', 'titulo', 'quantidade', 'valor'],
+            'DATA_TYPE'   => ['int', 'int', 'varchar', 'decimal', 'decimal'],
+        ], TCreateMasterDetailForm::MODE_FIELDLIST, [
+            'qty_column'   => 'quantidade',
+            'price_column' => 'valor',
+        ]);
+        $this->assertValidPhpSyntax($mdMulti->show(false), 'TCreateMasterDetailForm (Multi-Detail)');
+        $this->assertValidPhpSyntax($mdMulti->buildIncrementalPermissionMigration('V003'), 'TCreateMasterDetailForm (Incremental Migration)');
+
         $report = new TCreateReport('reports', 'vw_resumo', $this->sampleCols);
         $this->assertValidPhpSyntax($report->show(false), 'TCreateReport');
 

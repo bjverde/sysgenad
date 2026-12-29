@@ -1,7 +1,11 @@
 <menu>
     <menuitem label='Wizard'>
         <icon>fa:magic fa-fw #f0db4f</icon>
-        <action>Gen00</action>>                
+        <action>Gen00</action>
+    </menuitem>
+    <menuitem label='Mestre-Detalhe'>
+        <icon>fas:layer-group fa-fw #10B981</icon>
+        <action>GenMD01</action>
     </menuitem>      
     <menuitem label='Ajuda'>
         <icon>fa:life-ring fa-fw red</icon>

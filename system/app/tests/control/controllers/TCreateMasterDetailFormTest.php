@@ -67,4 +67,59 @@ class TCreateMasterDetailFormTest extends TestCase
         $this->assertStringContainsString('$items = $this->detail_list->getPostData();', $output);
         $this->assertStringNotContainsString('generateHiddenFields()', $output);
     }
+
+    public function testShowMultiDetailWithTabsMixedModesCalculationsAndHelpers()
+    {
+        $parcelaCols = [
+            'COLUMN_NAME' => ['id', 'venda_id', 'nr_parcela', 'vl_parcela', 'dt_vencimento'],
+            'DATA_TYPE'   => ['int', 'int', 'int', 'decimal', 'date'],
+        ];
+
+        $gen = new TCreateMasterDetailForm('views', 'venda', $this->masterCols);
+        $gen->addDetail(
+            'venda_item',
+            'venda_id',
+            $this->detailCols,
+            TCreateMasterDetailForm::MODE_DATAGRID,
+            [
+                'qty_column'           => 'quantidade',
+                'price_column'         => 'preco_unitario',
+                'total_column'         => 'vl_total',
+                'change_action_column' => 'produto_id',
+            ]
+        );
+        $gen->addDetail(
+            'venda_parcela',
+            'venda_id',
+            $parcelaCols,
+            TCreateMasterDetailForm::MODE_FIELDLIST,
+            [
+                'visible_columns' => ['nr_parcela', 'vl_parcela'],
+            ]
+        );
+
+        $this->assertTrue($gen->isMultiDetail());
+        $this->assertCount(2, $gen->getDetails());
+
+        $output = $gen->show(false);
+        $this->assertStringContainsString("\$this->form->appendPage('Dados Principais');", $output);
+        $this->assertStringContainsString("\$this->form->appendPage('VendaItem');", $output);
+        $this->assertStringContainsString("\$this->form->appendPage('VendaParcela');", $output);
+        $this->assertStringContainsString("new TDataGridColumn('={quantidade} * {preco_unitario}', 'Subtotal', 'right')", $output);
+        $this->assertStringContainsString("\$col_subt->enableTotal('sum', 'R$ ', 2, ',', '.');", $output);
+        $this->assertStringContainsString("->setChangeAction(new TAction([\$this, 'onDetailChangeVendaItem']));", $output);
+        $this->assertStringContainsString('public static function onDetailChangeVendaItem($param)', $output);
+        $this->assertStringContainsString('$this->detail_list_venda_parcela = new TFieldList;', $output);
+        $this->assertStringContainsString('$master->vl_total = $total_venda_item;', $output);
+        $this->assertStringNotContainsString('dt_vencimento', $output);
+
+        $menuXml = $gen->buildMenuXmlSnippet();
+        $this->assertStringContainsString('<action>VendaMasterDetailForm</action>', $menuXml);
+        $this->assertNotFalse(simplexml_load_string($menuXml));
+
+        $mig = $gen->buildIncrementalPermissionMigration('V005');
+        $this->assertStringContainsString('class V005CreateVendaMasterDetailFormPermission extends FormDinMigration', $mig);
+        $this->assertStringContainsString("return 'V005';", $mig);
+        $this->assertStringContainsString('VendaMasterDetailForm', $mig);
+    }
 }
