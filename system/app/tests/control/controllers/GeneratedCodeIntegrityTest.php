@@ -200,4 +200,73 @@ class GeneratedCodeIntegrityTest extends TestCase
         $this->assertSame(4, $groupCount);
         $this->assertSame(1, $migCount);
     }
+
+    public function testInitialMigrationExecutesUpIdempotentlyAndDownInSqlite()
+    {
+        if (!extension_loaded('pdo_sqlite')) {
+            $this->markTestSkipped('Extensão pdo_sqlite não disponível.');
+        }
+
+        $dbAlias    = 'sysgen_sqlite_mig_'.uniqid();
+        $tmpDbFile  = sys_get_temp_dir().DIRECTORY_SEPARATOR.$dbAlias.'.db';
+        $tmpMigFile = sys_get_temp_dir().DIRECTORY_SEPARATOR.'V002CreateInitialSchema_'.uniqid().'.php';
+        $cfgFile    = getcwd().DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'config'.DIRECTORY_SEPARATOR.$dbAlias.'.php';
+
+        file_put_contents($cfgFile, "<?php\nreturn ['type' => 'sqlite', 'name' => '".addslashes($tmpDbFile)."', 'prep' => '1'];\n");
+
+        try {
+            $mig = new TCreateMigration();
+            $mig->setDatabaseName($dbAlias);
+            $mig->addTableSchema('categoria', [
+                'COLUMN_NAME' => ['id', 'descricao', 'ativo'],
+                'DATA_TYPE'   => ['int', 'varchar', 'boolean'],
+                'CHAR_MAX'    => [null, 100, null],
+                'REQUIRED'    => ['true', 'true', 'false'],
+            ]);
+            $mig->addTableSchema('produto', $this->sampleCols);
+
+            $code = $mig->show(false);
+            $uniqueClass = 'V002CreateInitialSchemaTest'.uniqid();
+            $code = str_replace('class V002CreateInitialSchema extends FormDinMigration', 'class '.$uniqueClass.' extends FormDinMigration', $code);
+            file_put_contents($tmpMigFile, $code);
+            require_once $tmpMigFile;
+
+            /** @var FormDinMigration $instance */
+            $instance = new $uniqueClass();
+            $this->assertSame('V002', $instance->getVersion());
+            $this->assertSame($dbAlias, $instance->getDatabase());
+
+            // Cria tabela de controle db_migrations no SQLite
+            $pdo = new PDO('sqlite:'.$tmpDbFile);
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdo->exec("CREATE TABLE db_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, script_id VARCHAR(50) UNIQUE, description VARCHAR(255), db_name VARCHAR(100), system_version VARCHAR(20), executed_at TEXT, status TEXT)");
+
+            // 1ª execução de up() + registro em db_migrations
+            $instance->up();
+            $insertTracking = "INSERT INTO db_migrations (script_id, description, db_name, system_version, executed_at, status)
+                SELECT 'V002', 'Snapshot inicial', '{$dbAlias}', '1.0.0', CURRENT_TIMESTAMP, 'success'
+                WHERE NOT EXISTS (SELECT 1 FROM db_migrations WHERE script_id = 'V002')";
+            $pdo->exec($insertTracking);
+
+            $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('categoria', 'produto') ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
+            $this->assertSame(['categoria', 'produto'], $tables);
+
+            // 2ª execução de up() + registro idempotente (não deve lançar erro nem duplicar)
+            $instance->up();
+            $pdo->exec($insertTracking);
+
+            $migCount = (int) $pdo->query("SELECT COUNT(*) FROM db_migrations WHERE script_id = 'V002' AND status = 'success'")->fetchColumn();
+            $this->assertSame(1, $migCount);
+
+            // Reversão com down()
+            $instance->down();
+            $tablesAfterDown = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('categoria', 'produto')")->fetchAll(PDO::FETCH_COLUMN);
+            $this->assertSame([], $tablesAfterDown);
+        } finally {
+            $pdo = null;
+            @unlink($cfgFile);
+            @unlink($tmpMigFile);
+            @unlink($tmpDbFile);
+        }
+    }
 }
