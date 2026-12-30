@@ -7,6 +7,47 @@
 - Responda preferencialmente em **português (pt-BR)**, de forma objetiva e clara.
 - Mantenha comentários de código, mensagens de commit e documentação consistentes com o idioma do projeto.
 
+## Documentação
+
+- O português é o idioma principal. Cada documento tem dois arquivos: `nome.md`
+  em português e `nome.en.md`, identificado como tradução para o inglês.
+- Ao criar ou alterar um documento, atualize as duas versões na mesma alteração.
+- Ao criar um documento ou mudar as pastas, atualize o sumário e a estrutura de
+  pastas em `README.md` e `README.en.md`.
+- No `README.md` e `README.en.md` deve ter <img src="docs/imagens/bandeira-br.svg" alt="" height="14"> **Português (Brasil)** | <img src="docs/imagens/bandeira-us.svg" alt="" height="14"> [English (US)](README.en.md) com os icones da baneiras
+
+## Versões e changelog
+
+- **Numeração:** use o [versionamento semântico](https://semver.org/lang/pt-BR/).
+  Enquanto a versão começar com 0, funcionalidade nova ou mudança incompatível
+  aumenta o segundo número (0.6.0 → 0.7.0), e correção aumenta o terceiro
+  (0.6.0 → 0.6.1). A passagem para a 1.0.0 é decisão de um humano.
+- **Issues:** cada versão tem um milestone no GitHub, com o nome `vx.y.z`. Se o da
+  próxima versão não existir, crie-o. Associe a ele toda issue que entrar na versão.
+- **Changelog:** registre cada mudança em `CHANGELOG.md` e `CHANGELOG.en.md`, na
+  seção "Não lançado", com o número da issue, na mesma alteração.
+- **Quem fecha a versão:** só um humano, com um comando explícito, como "feche a
+  versão 0.7.0". Terminar as issues ou aprovar um pull request não é esse comando.
+  Sem ele, não mude o número da versão, não crie tag nem release e não comece a
+  versão seguinte. Você pode sugerir o fechamento e o número.
+
+Quando receber o comando para fechar a versão:
+
+1. Confira as issues do milestone. Se alguma estiver aberta, pergunte se ela passa
+   para a próxima versão.
+2. Em um só commit, mude o número em `app/pubspec.yaml` e, nos dois changelogs,
+   troque "Não lançado" pelo número e pela data, deixando uma seção "Não lançado"
+   vazia acima.
+3. Use no título do commit exatamente `🚀  v x.y.z`, com dois espaços depois do
+   emoji. No corpo, liste o número e o título de todas as issues da versão. Dê o
+   mesmo título ao pull request.
+4. Quando esse commit chega à `main`, o GitHub cria nele a tag `vx.y.z` e uma release
+   com o mesmo nome (`.github/workflows/versao.yml`). O texto traz as mudanças do
+   changelog e todas as issues já fechadas que foram citadas nos commits desde a
+   versão anterior. Não as crie à mão; confira se saíram certas.
+5. Feche o milestone.
+
+
 ## Boas Práticas e Convenções
 
 - **Fins de linha:** siga o configurado em `.gitattributes` (`LF` para arquivos PHP, HTML, CSS, JS, SQL, JSON, XML, INI, MD, YAML, `.htaccess` e `.sh`; `CRLF` apenas para `.bat`, `.cmd` e `.ps1`).
