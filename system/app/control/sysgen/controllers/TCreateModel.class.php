@@ -520,7 +520,11 @@ class TCreateModel extends TCreateFileContent
         if (!$isView) {
             $this->addAuditConstants($auditCols);
             $this->addBlankLine();
-            $this->addLine(ESP.'//use SystemChangeLogTrait; // Registra INSERT, UPDATE e DELETE/Soft Delete em system_change_log');
+            if (TCreateConfigDataBase::isAuditLogsEnabled()) {
+                $this->addLine(ESP.'use SystemChangeLogTrait; // Registra INSERT, UPDATE e DELETE/Soft Delete em system_change_log');
+            } else {
+                $this->addLine(ESP.'//use SystemChangeLogTrait; // Registra INSERT, UPDATE e DELETE/Soft Delete em system_change_log');
+            }
         }
 
         $this->addForeignKeyProperties($fks);

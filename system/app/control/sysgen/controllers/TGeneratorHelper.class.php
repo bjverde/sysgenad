@@ -169,6 +169,17 @@ class TGeneratorHelper
     {
         $file = new TCreateConfigDataBase();
         $file->saveFile();
+        if (TCreateConfigDataBase::isAuditLogsEnabled()) {
+            $file->saveLogConfig();
+            $file->savePermissionConfig();
+        }
+    }
+
+    public static function createFileConfigLogAndPermission()
+    {
+        $file = new TCreateConfigDataBase();
+        $file->saveLogConfig();
+        $file->savePermissionConfig();
     }
     
     public static function createFileAutoload()

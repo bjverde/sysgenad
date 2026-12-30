@@ -84,4 +84,18 @@ class TCreateConstantsTest extends TestCase
             $this->assertSame($expected, $this->create->getThemeName());
         }
     }
+
+    public function testShowEnablesRequestLogWhenAuditLogsFlagIsYes()
+    {
+        TSysgenSession::setValue(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'Y');
+        try {
+            $output = $this->create->show(false);
+            $this->assertStringContainsString("'request_log' => '1',", $output);
+            $this->assertStringContainsString("'request_log_service' => 'SystemRequestLogService',", $output);
+            $this->assertStringContainsString("'request_log_types' => 'cli,web,rest',", $output);
+            $this->assertStringNotContainsString("// 'request_log'", $output);
+        } finally {
+            TSysgenSession::setValue(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'N');
+        }
+    }
 }

@@ -62,7 +62,13 @@ class TCreateConstants extends TCreateFileContent
         $this->addLine(ESP.ESP."'seed' => '".$this->generateSeed()."',");
         $this->addLine(ESP.ESP."'debug' => '1',");
         $this->addLine(ESP.ESP."'strict_request' => '0',");
-        $this->addLine(ESP.ESP."// 'request_log' => '1', // Opcional (adianti-log): exige app/config/log.php");
+        if (TCreateConfigDataBase::isAuditLogsEnabled()) {
+            $this->addLine(ESP.ESP."'request_log' => '1',");
+            $this->addLine(ESP.ESP."'request_log_service' => 'SystemRequestLogService',");
+            $this->addLine(ESP.ESP."'request_log_types' => 'cli,web,rest',");
+        } else {
+            $this->addLine(ESP.ESP."// 'request_log' => '1', // Opcional (adianti-log): exige app/config/log.php");
+        }
         $this->addLine(ESP."],");
     }
 

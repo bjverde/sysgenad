@@ -70,6 +70,7 @@ class Gen00 extends TPage
                 $listSimNao = array('Y'=>'Sim','N'=>'Não');
                 $frm->addRadioField(TableInfo::GEN_REPORT_TABLES, 'Gerar Relatórios (TTableWriter) também para tabelas comuns:', true, $listSimNao, false, true, 'N', 2, null, null, null, false);
                 $frm->addRadioField(TableInfo::GEN_INITIAL_MIGRATION, 'Gerar Migration inicial de schema (V002CreateInitialSchema.php):', true, $listSimNao, false, true, 'Y', 2, null, null, null, false);
+                $frm->addRadioField(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'Ativar Auditoria e Logs automaticamente (SystemChangeLogTrait, slog, request_log, log.php e permission.php):', true, $listSimNao, false, true, 'N', 2, null, null, null, false);
             //$frm->closeGroup();
 
             $frm->addGroupField('gpx3', Message::GEN00_GPX3_TITLE);
@@ -158,6 +159,7 @@ class Gen00 extends TPage
             TSession::setValue(TableInfo::TP_FORM_STYLE,RequestHelper::get(TableInfo::TP_FORM_STYLE));
             TSession::setValue(TableInfo::GEN_REPORT_TABLES,RequestHelper::get(TableInfo::GEN_REPORT_TABLES));
             TSession::setValue(TableInfo::GEN_INITIAL_MIGRATION,RequestHelper::get(TableInfo::GEN_INITIAL_MIGRATION));
+            TSession::setValue(TableInfo::GEN_ENABLE_AUDIT_LOGS,RequestHelper::get(TableInfo::GEN_ENABLE_AUDIT_LOGS));
             TSession::setValue('EASYLABEL',RequestHelper::get('EASYLABEL'));
             AdiantiCoreApplication::loadPage('Gen01');
         } catch (Exception $e) {

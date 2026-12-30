@@ -160,6 +160,8 @@ class GeneratedCodeIntegrityTest extends TestCase
 
         $dbConfig = new TCreateConfigDataBase();
         $this->assertValidPhpSyntax($dbConfig->show(false), 'TCreateConfigDataBase');
+        $this->assertValidPhpSyntax($dbConfig->showLogConfig(false), 'TCreateConfigDataBase (log.php)');
+        $this->assertValidPhpSyntax($dbConfig->showPermissionConfig(false), 'TCreateConfigDataBase (permission.php)');
     }
 
     public function testPermissionSqlExecutesIdempotentlyInSqliteMemory()

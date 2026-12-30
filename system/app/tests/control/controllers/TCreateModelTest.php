@@ -237,4 +237,16 @@ class TCreateModelTest extends TestCase
         $this->assertStringContainsString('public function getPedidoItems()', $output);
         $this->assertStringContainsString("parent::checkDependencies('PedidoItem', 'produto_id', \$id, 'PedidoItem');", $output);
     }
+
+    public function testAuditLogsEnabledUncommentsSystemChangeLogTrait()
+    {
+        TSysgenSession::setValue(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'Y');
+        try {
+            $output = $this->create->show(false);
+            $this->assertStringContainsString('    use SystemChangeLogTrait;', $output);
+            $this->assertStringNotContainsString('//use SystemChangeLogTrait;', $output);
+        } finally {
+            TSysgenSession::setValue(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'N');
+        }
+    }
 }

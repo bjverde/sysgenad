@@ -62,4 +62,30 @@ class TCreateConfigDataBaseTest extends TestCase
         $this->assertStringContainsString('"host" => ""', $output);
         $this->assertStringContainsString('"type" => ""', $output);
     }
+
+    public function testAuditLogsEnabledUncommentsSlogAndGeneratesLogAndPermissionConfigs()
+    {
+        TSysgenSession::setValue(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'Y');
+        try {
+            $mainOut = $this->create->show(false);
+            $this->assertStringContainsString(',"slog" => "SystemSqlLogService"', $mainOut);
+            $this->assertStringNotContainsString('// ,"slog"', $mainOut);
+
+            $logOut = $this->create->showLogConfig(false);
+            $this->assertStringContainsString('"name" => "db_teste_log"', $logOut);
+            $this->assertStringContainsString('"type" => "mysql"', $logOut);
+            $this->assertStringContainsString('"char" => "utf8mb4"', $logOut);
+
+            $permOut = $this->create->showPermissionConfig(false);
+            $this->assertStringContainsString('"name" => "db_teste"', $permOut);
+            $this->assertStringContainsString('"type" => "mysql"', $permOut);
+
+            // Fallback SQLite quando DBMS não está definido
+            unset($_SESSION[APPLICATION_NAME]['DBMS']);
+            $this->assertStringContainsString('"name" => "app/database/log.db"', $this->create->showLogConfig(false));
+            $this->assertStringContainsString('"name" => "app/database/permission.db"', $this->create->showPermissionConfig(false));
+        } finally {
+            TSysgenSession::setValue(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'N');
+        }
+    }
 }
