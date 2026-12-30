@@ -259,6 +259,50 @@ class TCreateFormGeneric extends TCreateFileContent
         return in_array($dataType, ['bool', 'boolean', 'bit', 'tinyint(1)'], true);
     }
     //--------------------------------------------------------------------------------------
+    public static function isImageColumn($columnName)
+    {
+        $lower = strtolower((string) $columnName);
+        return (bool) preg_match('/(^|_)(foto|fotos|imagem|imagens|img|avatar|logo|banner|capa|icone|thumb|photo|photos|image|images)($|_)/', $lower);
+    }
+    //--------------------------------------------------------------------------------------
+    public static function isMultiFileColumn($columnName)
+    {
+        $lower = strtolower((string) $columnName);
+        return (bool) preg_match('/(^|_)(arquivos|anexos|fotos|imagens|documentos|images|files|attachments)($|_)/', $lower);
+    }
+    //--------------------------------------------------------------------------------------
+    public static function isFileColumn($columnName)
+    {
+        $lower = strtolower((string) $columnName);
+        if (self::isImageColumn($lower) || self::isMultiFileColumn($lower)) {
+            return true;
+        }
+        return (bool) preg_match('/(^|_)(arquivo|anexo|documento|comprovante|pdf|path|file|url_arquivo)($|_)/', $lower);
+    }
+    //--------------------------------------------------------------------------------------
+    public function getUploadColumns($omitAudit = true)
+    {
+        $uploadCols = [];
+        if (!$this->validateListColumnsName()) {
+            return $uploadCols;
+        }
+        foreach ($this->getListColunnsName() as $key => $colName) {
+            if ($omitAudit && self::isAutoAuditColumn($colName)) {
+                continue;
+            }
+            $colIdx      = $key + 1;
+            $keyType     = $this->getColumnsPropertieKeyType($colIdx);
+            $formDinType = $this->getColumnsPropertieFormDinType($colIdx);
+            if ($keyType === TableInfo::KEY_TYPE_FK || $keyType === TableInfo::KEY_TYPE_PK) {
+                continue;
+            }
+            if ($formDinType === self::FORMDIN_TYPE_TEXT && !$this->isBooleanColumn($colIdx) && self::isFileColumn($colName)) {
+                $uploadCols[] = $colName;
+            }
+        }
+        return $uploadCols;
+    }
+    //--------------------------------------------------------------------------------------
     protected function isDecimalColumn($key)
     {
         $dataType = strtolower((string) $this->getColumnsPropertieDataType($key));
@@ -425,6 +469,16 @@ class TCreateFormGeneric extends TCreateFileContent
         } elseif ($this->isDecimalColumn($key)) {
             $instantiation = $varName." = new TNumeric('".$columnName."', 2, ',', '.');";
             $configs[] = $varName."->setNumericMask(2, ',', '.', true);";
+        } elseif (!$isSearchForm && $formDinType === self::FORMDIN_TYPE_TEXT && self::isFileColumn($columnName)) {
+            $widgetClass = self::isMultiFileColumn($columnName) ? 'TMultiFile' : 'TFile';
+            $instantiation = $varName." = new ".$widgetClass."('".$columnName."');";
+            $configs[] = $varName.'->enableFileHandling();';
+            if (self::isImageColumn($columnName)) {
+                $configs[] = $varName."->setAllowedExtensions(['png', 'jpg', 'jpeg', 'webp']);";
+                $configs[] = $varName."->enableImageGallery('160', 120);";
+            } else {
+                $configs[] = $varName."->setAllowedExtensions(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg']);";
+            }
         } elseif ($formDinType === self::FORMDIN_TYPE_TEXT && $charMax >= self::CHAR_MAX_TEXT_FIELD) {
             $instantiation = $varName." = new TText('".$columnName."');";
             $size = "'100%', 80";

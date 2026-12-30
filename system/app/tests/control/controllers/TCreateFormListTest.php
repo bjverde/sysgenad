@@ -156,4 +156,24 @@ class TCreateFormListTest extends TestCase
         $outputProc = $list->show(false);
         $this->assertStringNotContainsString('BootstrapDatagridWrapper', $outputProc);
     }
+
+    public function testShowUploadColumnsRenderTransformersInGridAndNotTFileInSearch()
+    {
+        $cols = [
+            'COLUMN_NAME'  => ['id', 'foto_capa', 'url_arquivo'],
+            'DATA_TYPE'    => ['int', 'varchar', 'varchar'],
+            'FORMDIN_TYPE' => [
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+                TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+            ],
+        ];
+        $list = new TCreateFormList('views', 'galeria', $cols);
+        $list->setTableType(TableInfo::TB_TYPE_TABLE);
+        $output = $list->show(false);
+
+        $this->assertStringNotContainsString('new TFile(', $output);
+        $this->assertStringContainsString('new TImage($value)', $output);
+        $this->assertStringContainsString('download.php?file=', $output);
+    }
 }

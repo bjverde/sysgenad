@@ -171,6 +171,26 @@ class TCreateFormList extends TCreateFormGeneric
                     $this->addLine($qtdTab.ESP.'$lbl->add($value ? \'Sim\' : \'Não\');');
                     $this->addLine($qtdTab.ESP.'return $lbl;');
                     $this->addLine($qtdTab.'});');
+                } elseif ($keyType !== TableInfo::KEY_TYPE_FK && $formDinType === self::FORMDIN_TYPE_TEXT && self::isImageColumn($colName)) {
+                    $this->addLine($qtdTab.$varCol.'->setTransformer(function ($value, $object, $row) {');
+                    $this->addLine($qtdTab.ESP.'if (!empty($value)) {');
+                    $this->addLine($qtdTab.ESP.ESP.'$img = new TImage($value);');
+                    $this->addLine($qtdTab.ESP.ESP.'$img->style = \'max-width: 60px; max-height: 60px; border-radius: 4px;\';');
+                    $this->addLine($qtdTab.ESP.ESP.'return $img;');
+                    $this->addLine($qtdTab.ESP.'}');
+                    $this->addLine($qtdTab.ESP.'return \'\';');
+                    $this->addLine($qtdTab.'});');
+                } elseif ($keyType !== TableInfo::KEY_TYPE_FK && $formDinType === self::FORMDIN_TYPE_TEXT && self::isFileColumn($colName)) {
+                    $this->addLine($qtdTab.$varCol.'->setTransformer(function ($value, $object, $row) {');
+                    $this->addLine($qtdTab.ESP.'if (!empty($value)) {');
+                    $this->addLine($qtdTab.ESP.ESP.'$a = new TElement(\'a\');');
+                    $this->addLine($qtdTab.ESP.ESP.'$a->href = \'download.php?file=\' . urlencode($value);');
+                    $this->addLine($qtdTab.ESP.ESP.'$a->target = \'_blank\';');
+                    $this->addLine($qtdTab.ESP.ESP.'$a->add(\'<i class="fas fa-download"></i> \' . basename($value));');
+                    $this->addLine($qtdTab.ESP.ESP.'return $a;');
+                    $this->addLine($qtdTab.ESP.'}');
+                    $this->addLine($qtdTab.ESP.'return \'\';');
+                    $this->addLine($qtdTab.'});');
                 }
 
                 $this->addLine($qtdTab.$varOrder.' = new TAction([$this, \'onReload\']);');

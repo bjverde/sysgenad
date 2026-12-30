@@ -345,4 +345,41 @@ class TCreateFormTest extends TestCase
 			TSysgenSession::setValue('FieldsTableSelected', null);
 		}
 	}
+
+	public function testUploadColumnsGenerateTFileTMultiFileAndAdiantiFileSaveTrait(){
+		TSysgenSession::setValue(TableInfo::TP_PERSISTENCE, TableInfo::TP_PERSISTENCE_TRECORD);
+		$cols = [
+			'COLUMN_NAME' => ['id', 'foto_perfil', 'path_contrato', 'anexos', 'nm_titulo'],
+			'DATA_TYPE'   => ['int', 'varchar', 'varchar', 'text', 'varchar'],
+			'FORMDIN_TYPE' => [
+				TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+				TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+				TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+				TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+				TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+			],
+			'CHAR_MAX' => [null, 255, 255, null, 100],
+			'REQUIRED' => ['true', 'false', 'false', 'false', 'true'],
+			TableInfo::KEY_TYPE => [TableInfo::KEY_TYPE_PK, null, null, null, null],
+		];
+
+		$this->assertTrue(TCreateFormGeneric::isImageColumn('foto_perfil'));
+		$this->assertTrue(TCreateFormGeneric::isFileColumn('path_contrato'));
+		$this->assertTrue(TCreateFormGeneric::isMultiFileColumn('anexos'));
+		$this->assertFalse(TCreateFormGeneric::isFileColumn('nm_titulo'));
+
+		$form = new TCreateForm('views', 'documento', $cols);
+		$form->setTableType(TableInfo::TB_TYPE_TABLE);
+		$output = $form->show(false);
+
+		$this->assertStringContainsString('use Adianti\Base\AdiantiFileSaveTrait;', $output);
+		$this->assertStringContainsString("new TFile('foto_perfil')", $output);
+		$this->assertStringContainsString("->enableImageGallery('160', 120);", $output);
+		$this->assertStringContainsString("new TFile('path_contrato')", $output);
+		$this->assertStringContainsString("new TMultiFile('anexos')", $output);
+		$this->assertStringContainsString("->enableFileHandling();", $output);
+		$this->assertStringContainsString("\$this->saveFile(\$object, \$data, 'foto_perfil', 'app/output/uploads/documento');", $output);
+		$this->assertStringContainsString("\$this->saveFile(\$object, \$data, 'path_contrato', 'app/output/uploads/documento');", $output);
+		$this->assertStringContainsString("\$this->saveFilesByComma(\$object, \$data, 'anexos', 'app/output/uploads/documento');", $output);
+	}
 }

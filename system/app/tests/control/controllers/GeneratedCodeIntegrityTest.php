@@ -84,6 +84,24 @@ class GeneratedCodeIntegrityTest extends TestCase
         $form->setFormStyle(TableInfo::TP_FORM_STYLE_ADIANTI);
         $this->assertValidPhpSyntax($form->show(false), 'TCreateForm (Adianti)');
 
+        $uploadCols = [
+            'COLUMN_NAME'  => ['id', 'foto_capa', 'path_pdf', 'anexos'],
+            'DATA_TYPE'    => ['int', 'varchar', 'varchar', 'text'],
+            'FORMDIN_TYPE' => [
+                TCreateFormGeneric::FORMDIN_TYPE_NUMBER,
+                TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+                TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+                TCreateFormGeneric::FORMDIN_TYPE_TEXT,
+            ],
+        ];
+        $uploadForm = new TCreateForm('views', 'arquivo_teste', $uploadCols);
+        $uploadForm->setTableType(TableInfo::TB_TYPE_TABLE);
+        $this->assertValidPhpSyntax($uploadForm->show(false), 'TCreateForm (Uploads)');
+
+        $uploadList = new TCreateFormList('views', 'arquivo_teste', $uploadCols);
+        $uploadList->setTableType(TableInfo::TB_TYPE_TABLE);
+        $this->assertValidPhpSyntax($uploadList->show(false), 'TCreateFormList (Uploads)');
+
         $list = new TCreateFormList('views', 'produto', $this->sampleCols);
         $list->setTableType(TableInfo::TB_TYPE_TABLE);
         $this->assertValidPhpSyntax($list->show(false), 'TCreateFormList');

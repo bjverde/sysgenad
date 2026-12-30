@@ -51,6 +51,17 @@ class TCreateForm extends TCreateFormGeneric
             $this->addLine($qtdTab.ESP.ESP.'$object = new '.$this->getTableRefClass().';');
             $this->addLine($qtdTab.ESP.ESP.'$object->fromArray((array) $data);');
             $this->addLine($qtdTab.ESP.ESP.'$object->store();');
+            $uploadCols = $this->getUploadColumns();
+            if (!empty($uploadCols)) {
+                $uploadDir = 'app/output/uploads/'.$this->getTableRef();
+                foreach ($uploadCols as $uploadCol) {
+                    if (self::isMultiFileColumn($uploadCol)) {
+                        $this->addLine($qtdTab.ESP.ESP.'$this->saveFilesByComma($object, $data, \''.$uploadCol.'\', \''.$uploadDir.'\');');
+                    } else {
+                        $this->addLine($qtdTab.ESP.ESP.'$this->saveFile($object, $data, \''.$uploadCol.'\', \''.$uploadDir.'\');');
+                    }
+                }
+            }
             $this->addBlankLine();
             $this->addLine($qtdTab.ESP.ESP.'$data->{self::$primaryKey} = $object->{self::$primaryKey};');
             $this->addLine($qtdTab.ESP.ESP.'$this->form->setData($data);');
@@ -184,6 +195,10 @@ class TCreateForm extends TCreateFormGeneric
         $this->addLine(ESP.'private static $primaryKey = \''.$pkCol.'\';');
         $this->addLine(ESP.'private static $formId     = \''.$this->getFormId().'\';');
         $this->addLine(ESP.'protected $form;');
+        if ($this->getTableType() == TableInfo::TB_TYPE_TABLE && !TGeneratorHelper::isLegacyDaoVoMode() && !empty($this->getUploadColumns())) {
+            $this->addBlankLine();
+            $this->addLine(ESP.'use Adianti\Base\AdiantiFileSaveTrait;');
+        }
         $this->addBlankLine();
         $this->addLine(ESP.'public function __construct($param = null)');
         $this->addLine(ESP.'{');
