@@ -65,7 +65,7 @@ class Gen01 extends TPage
                     }elseif($DBMS_TYPE == TFormDinPdoConnection::DBMS_SQLITE){
                         $frm->addHiddenField('HOST');
                         $frm->addHiddenField('PORT');
-                        $value = __DIR__.DS.'..'.DS.'..'.DS.'database'.DS.'bdApoio.s3db';
+                        $value = __DIR__.DS.'..'.DS.'..'.DS.'..'.DS.'database'.DS.'bdApoio.s3db';
                         $frm->addTextField('DATABASE', 'Database:', 80, true, 80, $value);
                         $frm->addHiddenField('USER');
                         $frm->addHiddenField('PASSWORD');
