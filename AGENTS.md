@@ -7,15 +7,6 @@
 - Responda preferencialmente em **português (pt-BR)**, de forma objetiva e clara.
 - Mantenha comentários de código, mensagens de commit e documentação consistentes com o idioma do projeto.
 
-## Documentação
-
-- O português é o idioma principal. Cada documento tem dois arquivos: `nome.md`
-  em português e `nome.en.md`, identificado como tradução para o inglês.
-- Ao criar ou alterar um documento, atualize as duas versões na mesma alteração.
-- Ao criar um documento ou mudar as pastas, atualize o sumário e a estrutura de
-  pastas em `README.md` e `README.en.md`.
-- No `README.md` e `README.en.md` deve ter <img src="docs/imagens/bandeira-br.svg" alt="" height="14"> **Português (Brasil)** | <img src="docs/imagens/bandeira-us.svg" alt="" height="14"> [English (US)](README.en.md) com os icones da baneiras
-
 ## Versões e changelog
 
 - **Numeração:** use o [versionamento semântico](https://semver.org/lang/pt-BR/).
