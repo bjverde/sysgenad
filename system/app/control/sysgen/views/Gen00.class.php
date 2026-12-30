@@ -40,38 +40,38 @@ class Gen00 extends TPage
                 $frm->addRadioField(TableInfo::TP_SYSTEM, Message::FIELD_TP_SYSTEM, true, $listTpSystem, null, true, TGeneratorHelper::TP_SYSTEM_FORM, 3, null, null, null, false);
 
                 $listTheme = TGeneratorHelper::getListTheme();
-                $frm->addSelectField(TableInfo::TP_SYSTEM_THEME, 'Escolha o tema do sistema:', true, $listTheme,null,null,TGeneratorHelper::THEME_THEME3V5,null,null,null,null,null,null,null,null,null,false);
+                $defaultTheme = array_key_first($listTheme);
+                $frm->addSelectField(TableInfo::TP_SYSTEM_THEME, 'Escolha o tema do sistema:', true, $listTheme, null, null, $defaultTheme, null, null, null, null, null, null, null, null, null, false);
                 $html = 'Existem outros temas para o Adianti disponíveis em <a href="https://github.com/bjverde/adianti-theme" target="_blank">https://github.com/bjverde/adianti-theme</a>';
                 $frm->addHtmlField('theme',$html,null,null); 
             $frm->closeGroup();
         
-            //$frm->addGroupField('gpxEasyLabel', Message::GPX_EASYLABEL);
-                //$frm->addHtmlField('info', null, 'ajuda/info_gen00_easylabel_pt-br.php')->setClass('htmlInfo', true);
-                $listTpSystem = array('Y'=>'Sim','N'=>'Não');
-                $frm->addButton('Ajuda sobre EasyLabel',null,['helpEasyLabel','onReload'],null,null,true,false,'fa:life-ring fa-fw #f0db4f');
-                $frm->addRadioField('EASYLABEL', Message::FIELD_EASY_LABEL, true, $listTpSystem, false, true, 'Y', 3, null, null, null, false);
+            $frm->addGroupField('gpxOpcoes', 'Opções de Geração');
+                $listSimNao = array('Y'=>'Sim','N'=>'Não');
 
-                $frm->addButton('Ajuda sobre Grid',null,['helpTipGrid','onReload'],null,null,true,false,'fa:life-ring fa-fw #f0db4f');                
+                $frm->addRadioField('EASYLABEL', Message::FIELD_EASY_LABEL, true, $listSimNao, true, false, 'Y', 2, null, null, null, false);
+                $frm->addButton('Ajuda sobre EasyLabel',null,['helpEasyLabel','onReload'],null,null,false,false,'fa:life-ring fa-fw #f0db4f');
+
                 $listTpGrid = array(TableInfo::TP_GRID_FROM_LIST_AD=>'Adianti Nativo',TableInfo::TP_GRID_FROM_LIST_FD5=>'Formdin5');
-                $frm->addRadioField(TableInfo::TP_GRID_FROM_LIST, Message::FIELD_TP_GRID, true, $listTpGrid, false, true, TableInfo::TP_GRID_FROM_LIST_AD, 3, null, null, null, false);
+                $frm->addRadioField(TableInfo::TP_GRID_FROM_LIST, Message::FIELD_TP_GRID, true, $listTpGrid, true, false, TableInfo::TP_GRID_FROM_LIST_AD, 2, null, null, null, false);
+                $frm->addButton('Ajuda sobre Grid',null,['helpTipGrid','onReload'],null,null,false,false,'fa:life-ring fa-fw #f0db4f');
 
                 $listTpPersistence = array(
                     TableInfo::TP_PERSISTENCE_TRECORD => 'Adianti 8 (TRecord)',
                     TableInfo::TP_PERSISTENCE_DAO_VO  => 'FormDin5 + DAO/VO (Legado)'
                 );
-                $frm->addRadioField(TableInfo::TP_PERSISTENCE, 'Arquitetura de Persistência:', true, $listTpPersistence, false, true, TableInfo::TP_PERSISTENCE_TRECORD, 2, null, null, null, false);
+                $frm->addRadioField(TableInfo::TP_PERSISTENCE, 'Arquitetura de Persistência:', true, $listTpPersistence, true, false, TableInfo::TP_PERSISTENCE_TRECORD, 2, null, null, null, false);
 
                 $listTpFormStyle = array(
                     TableInfo::TP_FORM_STYLE_FORMDIN => 'FormDin (TFormDinLabelField)',
                     TableInfo::TP_FORM_STYLE_ADIANTI => 'Adianti Nativo (TLabel)'
                 );
-                $frm->addRadioField(TableInfo::TP_FORM_STYLE, 'Estilo dos Campos do Formulário:', true, $listTpFormStyle, false, true, TableInfo::TP_FORM_STYLE_FORMDIN, 2, null, null, null, false);
+                $frm->addRadioField(TableInfo::TP_FORM_STYLE, 'Estilo dos Campos do Formulário:', true, $listTpFormStyle, true, false, TableInfo::TP_FORM_STYLE_FORMDIN, 2, null, null, null, false);
 
-                $listSimNao = array('Y'=>'Sim','N'=>'Não');
-                $frm->addRadioField(TableInfo::GEN_REPORT_TABLES, 'Gerar Relatórios (TTableWriter) também para tabelas comuns:', true, $listSimNao, false, true, 'N', 2, null, null, null, false);
-                $frm->addRadioField(TableInfo::GEN_INITIAL_MIGRATION, 'Gerar Migration inicial de schema (V002CreateInitialSchema.php):', true, $listSimNao, false, true, 'Y', 2, null, null, null, false);
-                $frm->addRadioField(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'Ativar Auditoria e Logs automaticamente (SystemChangeLogTrait, slog, request_log, log.php e permission.php):', true, $listSimNao, false, true, 'N', 2, null, null, null, false);
-            //$frm->closeGroup();
+                $frm->addRadioField(TableInfo::GEN_REPORT_TABLES, 'Gerar Relatórios (TTableWriter) para tabelas:', true, $listSimNao, true, false, 'N', 2, null, null, null, false);
+                $frm->addRadioField(TableInfo::GEN_INITIAL_MIGRATION, 'Gerar Migration inicial (V002CreateInitialSchema):', true, $listSimNao, true, false, 'Y', 2, null, null, null, false);
+                $frm->addRadioField(TableInfo::GEN_ENABLE_AUDIT_LOGS, 'Ativar Auditoria e Logs (ChangeLog, slog, request_log):', true, $listSimNao, true, false, 'N', 2, null, null, null, false);
+            $frm->closeGroup();
 
             $frm->addGroupField('gpx3', Message::GEN00_GPX3_TITLE);
                 $html = '<h3>Campos:</h3>
@@ -85,7 +85,7 @@ class Gen00 extends TPage
                 $frm->addSelectField('DBMS', 'Escolha o tipo de Banco de Dados:', true, $dbType,null,null,null,null,null,null,null,null,null,null,null,null,false);
                 $frm->addTextField('GEN_SYSTEM_ACRONYM','Sigla do Sistema', 50, true);
                 $frm->addMaskField('GEN_SYSTEM_VERSION', 'Versão do sistema',true,'9.9.9',null,'0.0.0');
-                $frm->addTextField('GEN_SYSTEM_NAME', 'Nome do sistem', 50, true);
+                $frm->addTextField('GEN_SYSTEM_NAME', 'Nome do sistema', 50, true);
             $frm->closeGroup();
             
             // O Adianti permite a Internacionalização - A função _t('string') serve
