@@ -416,6 +416,7 @@ class TGeneratorHelperTest extends TestCase
             TGeneratorHelper::createFileMenu($listTables);
             TGeneratorHelper::createFilePermissionsSql($listTables);
             TGeneratorHelper::createFilePermissionsMigration($listTables);
+            TGeneratorHelper::createFileDashboard($listTables);
             TGeneratorHelper::createFilesFormControllerModelFromTable('produto', $cols, null, TableInfo::TB_TYPE_TABLE);
             TSysgenSession::setValue(TableInfo::GEN_REPORT_TABLES, 'Y');
             TGeneratorHelper::createFilesForms('produto', $cols, null, TableInfo::TB_TYPE_TABLE);
@@ -432,6 +433,7 @@ class TGeneratorHelperTest extends TestCase
             $this->assertFileExists($basePath.DS.'rest-secure.php.dist');
             $this->assertFileExists($basePath.DS.'app'.DS.'service'.DS.'ProdutoRestService.php');
             $this->assertFileExists($basePath.DS.'menu.xml');
+            $this->assertFileExists($basePath.DS.'app'.DS.'control'.DS.'WelcomeView.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'permissions_sysgen.sql');
             $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'migrations'.DS.'V001CreateSysGenPermissions.php');
             $this->assertFileExists($basePath.DS.'app'.DS.'database'.DS.'migrations'.DS.'V002CreateInitialSchema.php');

@@ -51,6 +51,9 @@ class Gen04 extends TPage
 
                 TGeneratorHelper::createFilePermissionsMigration($listTables);
                 $html->add(TGeneratorHelper::showMsg(true, 'Migration de permissões (app/database/migrations/V001CreateSysGenPermissions.php) criada com sucesso!'));
+
+                TGeneratorHelper::createFileDashboard($listTables);
+                $html->add(TGeneratorHelper::showMsg(true, 'Dashboard inicial (app/control/WelcomeView.php) criado com sucesso!'));
                 
                 $html->add(TGeneratorHelper::showMsg(true,Message::NEW_SYSTEM_OK));
                 $html->add('<a href="'.TGeneratorHelper::getUrlNewSystem().'" target="_blank">'.TGeneratorHelper::getUrlNewSystem().'</a>');

@@ -245,6 +245,17 @@ class TGeneratorHelper
         }
         $file->saveFile();
     }
+
+    public static function createFileDashboard($listTable)
+    {
+        $file = new TCreateDashboard();
+        $file->setListTableNames($listTable);
+        $dir = $file->getFilePath();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        $file->saveFile();
+    }
     
     public static function createFileIndex()
     {

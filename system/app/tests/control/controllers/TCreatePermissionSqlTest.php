@@ -40,11 +40,12 @@ class TCreatePermissionSqlTest extends TestCase
         $this->create->setListTableNames($listTables);
         $programs = $this->create->getProgramsList();
 
-        $this->assertCount(4, $programs);
+        $this->assertCount(5, $programs);
         $this->assertSame('TipoClienteFormList', $programs[0]['controller']);
         $this->assertSame('TipoClienteForm', $programs[1]['controller']);
         $this->assertSame('VwResumoFormList', $programs[2]['controller']);
         $this->assertSame('SpCalculoForm', $programs[3]['controller']);
+        $this->assertSame('WelcomeView', $programs[4]['controller']);
     }
 
     public function testShowGeneratesIdempotentPermissionSql()

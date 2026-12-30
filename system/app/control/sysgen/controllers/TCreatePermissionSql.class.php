@@ -98,6 +98,11 @@ class TCreatePermissionSql extends TCreateFileContent
             }
         }
 
+        $programs[] = [
+            'controller' => 'WelcomeView',
+            'name'       => 'Dashboard Inicial (WelcomeView)',
+        ];
+
         return $programs;
     }
     //--------------------------------------------------------------------------------------

@@ -162,6 +162,10 @@ class GeneratedCodeIntegrityTest extends TestCase
         $this->assertValidPhpSyntax($dbConfig->show(false), 'TCreateConfigDataBase');
         $this->assertValidPhpSyntax($dbConfig->showLogConfig(false), 'TCreateConfigDataBase (log.php)');
         $this->assertValidPhpSyntax($dbConfig->showPermissionConfig(false), 'TCreateConfigDataBase (permission.php)');
+
+        $dash = new TCreateDashboard();
+        $dash->setListTableNames($listTables);
+        $this->assertValidPhpSyntax($dash->show(false), 'TCreateDashboard');
     }
 
     public function testPermissionSqlExecutesIdempotentlyInSqliteMemory()
@@ -192,8 +196,8 @@ class GeneratedCodeIntegrityTest extends TestCase
         $groupCount = (int) $pdo->query("SELECT COUNT(*) FROM system_group_program")->fetchColumn();
         $migCount   = (int) $pdo->query("SELECT COUNT(*) FROM db_migrations WHERE script_id = 'V001' AND status = 'success'")->fetchColumn();
 
-        $this->assertSame(3, $progCount);
-        $this->assertSame(3, $groupCount);
+        $this->assertSame(4, $progCount);
+        $this->assertSame(4, $groupCount);
         $this->assertSame(1, $migCount);
     }
 }
